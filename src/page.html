@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runaway or ceiling? A model of AI progress you can move</title>
+<script>(function(){var s=null;try{s=localStorage.getItem('lfe-theme')}catch(e){}document.documentElement.dataset.theme=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<style>/*CSS*/</style></head><body>
+<header class="top"><div><h1>Will AI keep speeding up, or settle down?</h1>
+<p class="sub">The same eighteen scores can be made to fit either future. <br>Move the dials and watch the verdict change. New here? <a href="index.html">Start with the step-by-step explainer</a>.</p></div>
+<button id="theme" class="icon" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><span aria-hidden="true">◐</span></button></header>
+<noscript><p>This page is a working model, so it needs JavaScript switched on.</p></noscript>
+<main>
+<section class="bench" aria-label="The model">
+ <p id="say" class="sr" aria-live="polite"></p><div class="verdict"><p id="verdict"></p><p id="verdict2"></p></div>
+ <div class="dials" id="dials"></div>
+ <div class="charts">
+  <figure class="f-index"><figcaption><strong>The index:</strong> how able AI is. Dots are the best Claude models.</figcaption><div id="c-index" class="chart"></div></figure>
+  <figure class="f-pace"><figcaption><strong>The pace:</strong> how many points the index gains in a year.</figcaption><div id="c-pace" class="chart"></div></figure>
+  <p class="keep"><button id="pin" type="button">Keep this curve to compare</button> <button id="reset" type="button">Put the dials back</button></p>
+ </div>
+ <div class="why">
+  <h2 id="split-h">Where the speed-up comes from</h2><div id="split"></div>
+  <h2 id="forces-h">What acts on the pace today</h2><div id="forces"></div>
+  <fieldset class="seg"><legend>c: index points gained when AI’s ability grows 2.7 times</legend><div id="cs"></div></fieldset>
+  <p class="small" id="c-note"></p>
+ </div>
+</section>
+<section class="try"><h2>Six things to try</h2><p>Guess before you open each answer.</p><ol id="tries"></ol></section>
+<section class="notes">
+ <div><h2>How to read it</h2>
+ <p>Keep three things apart. The <strong>index</strong> is how able AI is. The <strong>pace</strong> is how fast the index climbs. The <strong>speed-up</strong> is how fast the pace itself grows: about 0.48 a year in log terms, or <span data-n="accel"></span>% a year.</p>
+ <p>The authors explain the speed-up with two causes. Labs keep adding compute and people. And better AI may help build better AI, net of ideas getting harder to find. They take the growth of compute and staff from outside, scale it by an assumed λ, subtract it, and call the rest feedback. Solow found his residual in much the same way.</p>
+ <p>The dials can ask two questions. <strong>What if we misjudged the past?</strong> Then a lower λ leaves more of the speed-up for feedback to explain, and a runaway becomes more likely. <strong>What if it changes in 2027?</strong> Then the past is settled, and a lower λ simply slows progress.</p>
+ <p>If the feedback left over is above zero, the pace feeds on itself and the curve runs to infinity. If it is below zero, the pace heads for a ceiling. Infinity here is a feature of the equation. The authors read it as AI far beyond genius-level humans.</p>
+ <details><summary>The equations</summary>
+ <p class="eq">speed-up of the pace = λ × input growth + (λ × s<sub>K</sub> − β) × growth of ability</p>
+ <p class="eq">input growth = s<sub>K</sub> × ln(compute growth) + (1 − s<sub>K</sub>) × ln(staff growth)</p>
+ <p>The first line is equation (6) in the paper, and the second is defined just below it. λ is the returns to research, s<sub>K</sub> is compute’s share, and β is how fast ideas get harder to find. β is never measured: it is whatever makes the rest fit. When you ask about the past, the page refits the curve to the 18 scores by least squares, as the paper does in Section 3.3 (it reports the root-mean-square miss, which is a little larger than the average miss shown here), then runs it forward from the newest score. When you ask about 2027, β stays at its fitted value, and we assume the pace does not jump on the day. That second question is our addition; the paper does not run it.</p></details>
+ <details><summary>The 18 scores</summary><table><thead><tr><th>Model</th><th>Internal release</th><th>Index</th></tr></thead><tbody id="scores"></tbody></table></details></div>
+ <div><h2>What to doubt</h2><ul>
+ <li><strong>A single step fits better.</strong> One change of slope in October 2025 misses the scores by <span data-n="stepMiss"></span> points on average. The smooth curves here miss by about <span data-n="freeMiss"></span>. The dashed line shows that simpler story: 300 arrives in <span data-n="step300"></span>.</li>
+ <li><strong>The bend itself is uncertain.</strong> The paper’s 95% range for the change in slope runs from 1.7 to 2.6 times. Across its 216 main cases, the share reaching 300 by the end of 2028 is 69%. It falls to 39% at the low end of that range and rises to 96% at the high end. The authors warn that these are shares of the settings they chose to try. They are not probabilities.</li>
+ <li><strong>The main dial is a guess.</strong> The paper tries values of λ from 0.1 to 1 and does not estimate it. The scores barely distinguish between them.</li>
+ <li><strong>The ruler may stretch.</strong> The model needs five points at 130 to mean the same as five points at 180.</li>
+ <li><strong>Compute’s share does not climb over time here.</strong> Section 4 of the paper lets it rise year by year, which makes a runaway far more common. Section 5 lets some tasks lag, which slows things down. Neither is on this page yet.</li>
+ <li><strong>One company, 18 scores.</strong> Five of the paper’s six authors work at Anthropic, whose models these are.</li></ul></div>
+</section>
+</main>
+<footer><p>The model is from C. Jones, Hermle, B. Jones, Korinek, Tonetti and McCrory, <a href="https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf">Recursive Self-Improvement and the Pace of AI Progress</a>, Anthropic Institute Working Paper 2026-04, 10 December 2026. The authors have not seen this page.</p>
+<p>We read the scores off Figure 1 of the paper, since it prints no table. From those, the page’s fits match the paper’s Table D1 to within rounding. Ashish Kulkarni asked the questions; Claude, which Anthropic makes, wrote the code and drafted the words. This is a first version and may have mistakes.</p></footer>
+<div id="tip" role="tooltip" hidden></div>
+<script>/*JS*/</script></body></html>

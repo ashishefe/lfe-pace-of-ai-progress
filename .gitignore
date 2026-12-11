@@ -1,0 +1,4 @@
+# The paper and saved posts are other people’s work. Keep your own copies here; they are never committed.
+sources/
+node_modules
+.DS_Store

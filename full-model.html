@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runaway or ceiling? A model of AI progress you can move</title>
+<script>(function(){var s=null;try{s=localStorage.getItem('lfe-theme')}catch(e){}document.documentElement.dataset.theme=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<style>/* A lab bench on LFE paper: dials left, curves in the middle, the reason on the right. Blue is what inputs explain; brick is feedback. */
+:root{--paper:oklch(99.1% .004 96);--ink:oklch(24% .016 80);--muted:oklch(46% .014 80);--hair:oklch(87.5% .009 92);--blue:oklch(45% .125 257);--brick:oklch(50% .15 35);--blue-t:oklch(45% .125 257/.2);--brick-t:oklch(50% .15 35/.28);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+:root[data-theme=dark]{--paper:oklch(22.5% .012 80);--ink:oklch(90% .013 90);--muted:oklch(72% .013 88);--hair:oklch(37% .013 82);--blue:oklch(75% .09 252);--brick:oklch(73% .13 40);--blue-t:oklch(75% .09 252/.25);--brick-t:oklch(73% .13 40/.32);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--serif);padding:0 max(20px,calc((100vw - 1480px)/2 + 36px))}
+h1{font-size:clamp(1.9rem,3.2vw,2.7rem);line-height:1.08;font-weight:600;letter-spacing:-.015em;margin:0;text-wrap:balance}h2{font-size:1.15rem;font-weight:600;line-height:1.25;margin:0 0 .5rem}
+.top{display:flex;justify-content:space-between;gap:1.5rem;padding:26px 0 14px}.sub{margin:.5rem 0 0;color:var(--muted);font-size:1.08rem;line-height:1.4}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--hair);padding:.35rem .75rem;cursor:pointer;min-height:40px;border-radius:3px}button:hover{border-color:var(--muted)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.icon{width:40px;height:40px;padding:0;border-radius:50%;flex:none}
+.bench{border-top:1px solid var(--hair);display:grid;grid-template-columns:minmax(0,1fr);gap:18px 40px;padding-top:12px}
+.verdict{position:sticky;top:0;background:var(--paper);z-index:3;padding:8px 0;border-bottom:1px solid var(--hair)}#verdict,#verdict2{margin:0}#verdict{font-size:clamp(1.35rem,2.3vw,1.95rem);line-height:1.15;font-weight:600}#verdict2{color:var(--muted);font-size:1rem}
+.run{color:var(--brick)}.hold{color:var(--blue)}
+figure{margin:0 0 8px}figcaption{font-size:.97rem;color:var(--muted)}figcaption strong{color:var(--ink)}.chart{width:100%}.chart svg{display:block;width:100%;overflow:visible}svg text{font:14px var(--serif);fill:var(--muted)}svg text.ink{fill:var(--ink)}svg text.run{fill:var(--brick)}svg text.hold{fill:var(--blue)}svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
+.keep{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.dial{margin:0 0 12px}.dial label{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;font-weight:600;line-height:1.25}.dial output{font-variant-numeric:lining-nums tabular-nums;font-size:1.15rem;white-space:nowrap}.dial p{margin:.1rem 0 0;font-size:.93rem;line-height:1.35;color:var(--muted)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:10px;background:var(--track);border-radius:2px}input[type=range]::-moz-range-track{height:10px;background:var(--track);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-6px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
+.key{font-size:.93rem;line-height:1.4;color:var(--muted);margin:0 0 14px}.key i{display:inline-block;width:22px;height:10px;border-radius:2px;margin-right:.3rem}
+.seg{border:0;margin:0;padding:0;min-width:0}.seg legend{font-weight:600;padding:0;margin-bottom:.4rem;line-height:1.25}.seg div{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}.why .seg legend{font-size:1rem}
+.small{font-size:.93rem;line-height:1.4;color:var(--muted);margin:.4rem 0 0}.why>div{margin-bottom:18px}.why p{margin:.3rem 0 0}.sum{font-variant-numeric:lining-nums tabular-nums;font-size:1.05rem}
+.try{margin-top:40px;border-top:1px solid var(--hair);padding-top:22px}.try h2,.notes h2{font-size:1.45rem}.try>p{margin:0 0 .6rem;color:var(--muted)}ol{margin:0;padding:0;list-style:none;counter-reset:t}
+.try li{counter-increment:t;border-top:1px solid var(--hair);padding:14px 0;display:grid;gap:6px 24px}.try li>p{margin:0;max-width:60ch}.try li>p::before{content:counter(t) ". ";color:var(--muted)}.try button{justify-self:start}details{max-width:66ch}summary{cursor:pointer;color:var(--blue);padding:.35rem 0}details p{margin:.3rem 0 .6rem}
+.notes{display:grid;gap:30px 56px;margin-top:36px;border-top:1px solid var(--hair);padding-top:22px}.notes p,.notes li{max-width:64ch}.notes ul{padding-left:1.1rem;margin:0}.notes li{margin-bottom:.6rem}.notes p{margin:0 0 .8rem}.eq{font-size:1.02rem}
+footer{border-top:1px solid var(--hair);margin:34px 0 40px;padding-top:16px;color:var(--muted);font-size:.95rem}footer p{max-width:100ch;margin:0 0 .6rem}a{color:var(--blue)}
+#tip{position:fixed;z-index:9;background:var(--ink);color:var(--paper);padding:.3rem .6rem;font-size:.92rem;line-height:1.35;pointer-events:none;max-width:250px}
+@media(min-width:720px){.try li{grid-template-columns:minmax(0,1fr) auto}.try details{grid-column:1}.try button{grid-column:2;grid-row:1;justify-self:end}}
+@media(min-width:720px) and (max-width:1139px){.bench{grid-template-columns:1fr 1fr}.verdict,.charts{grid-column:1/-1}.charts{order:1}.dials{order:2}.why{order:3}}
+@media(max-width:719px){.bench{gap:10px}.verdict,.charts{display:contents}#verdict{order:1;position:sticky;top:0;z-index:3;background:var(--paper);padding:8px 0;margin:0;border-bottom:1px solid var(--hair)}#verdict2{order:2}.f-index{order:3}.dials{order:4}.why{order:5;margin-top:14px}.f-pace{order:6}.keep{order:7}}
+@media(min-width:1000px){.notes{grid-template-columns:1fr 1fr}#tries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px}.try li{display:block}.try button{margin:.5rem 0 .2rem}}
+@media(min-width:1140px){.bench{grid-template-columns:290px minmax(0,1fr) 310px;grid-template-areas:"v v v" "d c w"}.verdict{grid-area:v;position:static;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 22px;padding:0 0 10px}.dials{grid-area:d}.charts{grid-area:c}.why{grid-area:w}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}table{border-collapse:collapse;font-size:.95rem;margin:.3rem 0 1rem}th,td{text-align:left;font-weight:400;padding:.2rem 1.4rem .2rem 0;border-bottom:1px solid var(--hair)}th{font-weight:600}td:last-child{font-variant-numeric:lining-nums tabular-nums}
+@media(max-width:719px){#verdict{font-size:1.25rem;min-height:calc(3.45em + 17px)}}
+[hidden]{display:none!important}.ask{margin-bottom:12px}.ask div{flex-direction:column}.ask button{text-align:left}#beta{margin:-4px 0 14px;font-size:.98rem;line-height:1.35;font-variant-numeric:lining-nums tabular-nums}.key i:last-of-type{margin-left:.9rem}
+</style></head><body>
+<header class="top"><div><h1>Will AI keep speeding up, or settle down?</h1>
+<p class="sub">The same eighteen scores can be made to fit either future. <br>Move the dials and watch the verdict change. New here? <a href="index.html">Start with the step-by-step explainer</a>.</p></div>
+<button id="theme" class="icon" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><span aria-hidden="true">◐</span></button></header>
+<noscript><p>This page is a working model, so it needs JavaScript switched on.</p></noscript>
+<main>
+<section class="bench" aria-label="The model">
+ <p id="say" class="sr" aria-live="polite"></p><div class="verdict"><p id="verdict"></p><p id="verdict2"></p></div>
+ <div class="dials" id="dials"></div>
+ <div class="charts">
+  <figure class="f-index"><figcaption><strong>The index:</strong> how able AI is. Dots are the best Claude models.</figcaption><div id="c-index" class="chart"></div></figure>
+  <figure class="f-pace"><figcaption><strong>The pace:</strong> how many points the index gains in a year.</figcaption><div id="c-pace" class="chart"></div></figure>
+  <p class="keep"><button id="pin" type="button">Keep this curve to compare</button> <button id="reset" type="button">Put the dials back</button></p>
+ </div>
+ <div class="why">
+  <h2 id="split-h">Where the speed-up comes from</h2><div id="split"></div>
+  <h2 id="forces-h">What acts on the pace today</h2><div id="forces"></div>
+  <fieldset class="seg"><legend>c: index points gained when AI’s ability grows 2.7 times</legend><div id="cs"></div></fieldset>
+  <p class="small" id="c-note"></p>
+ </div>
+</section>
+<section class="try"><h2>Six things to try</h2><p>Guess before you open each answer.</p><ol id="tries"></ol></section>
+<section class="notes">
+ <div><h2>How to read it</h2>
+ <p>Keep three things apart. The <strong>index</strong> is how able AI is. The <strong>pace</strong> is how fast the index climbs. The <strong>speed-up</strong> is how fast the pace itself grows: about 0.48 a year in log terms, or <span data-n="accel"></span>% a year.</p>
+ <p>The authors explain the speed-up with two causes. Labs keep adding compute and people. And better AI may help build better AI, net of ideas getting harder to find. They take the growth of compute and staff from outside, scale it by an assumed λ, subtract it, and call the rest feedback. Solow found his residual in much the same way.</p>
+ <p>The dials can ask two questions. <strong>What if we misjudged the past?</strong> Then a lower λ leaves more of the speed-up for feedback to explain, and a runaway becomes more likely. <strong>What if it changes in 2027?</strong> Then the past is settled, and a lower λ simply slows progress.</p>
+ <p>If the feedback left over is above zero, the pace feeds on itself and the curve runs to infinity. If it is below zero, the pace heads for a ceiling. Infinity here is a feature of the equation. The authors read it as AI far beyond genius-level humans.</p>
+ <details><summary>The equations</summary>
+ <p class="eq">speed-up of the pace = λ × input growth + (λ × s<sub>K</sub> − β) × growth of ability</p>
+ <p class="eq">input growth = s<sub>K</sub> × ln(compute growth) + (1 − s<sub>K</sub>) × ln(staff growth)</p>
+ <p>The first line is equation (6) in the paper, and the second is defined just below it. λ is the returns to research, s<sub>K</sub> is compute’s share, and β is how fast ideas get harder to find. β is never measured: it is whatever makes the rest fit. When you ask about the past, the page refits the curve to the 18 scores by least squares, as the paper does in Section 3.3 (it reports the root-mean-square miss, which is a little larger than the average miss shown here), then runs it forward from the newest score. When you ask about 2027, β stays at its fitted value, and we assume the pace does not jump on the day. That second question is our addition; the paper does not run it.</p></details>
+ <details><summary>The 18 scores</summary><table><thead><tr><th>Model</th><th>Internal release</th><th>Index</th></tr></thead><tbody id="scores"></tbody></table></details></div>
+ <div><h2>What to doubt</h2><ul>
+ <li><strong>A single step fits better.</strong> One change of slope in October 2025 misses the scores by <span data-n="stepMiss"></span> points on average. The smooth curves here miss by about <span data-n="freeMiss"></span>. The dashed line shows that simpler story: 300 arrives in <span data-n="step300"></span>.</li>
+ <li><strong>The bend itself is uncertain.</strong> The paper’s 95% range for the change in slope runs from 1.7 to 2.6 times. Across its 216 main cases, the share reaching 300 by the end of 2028 is 69%. It falls to 39% at the low end of that range and rises to 96% at the high end. The authors warn that these are shares of the settings they chose to try. They are not probabilities.</li>
+ <li><strong>The main dial is a guess.</strong> The paper tries values of λ from 0.1 to 1 and does not estimate it. The scores barely distinguish between them.</li>
+ <li><strong>The ruler may stretch.</strong> The model needs five points at 130 to mean the same as five points at 180.</li>
+ <li><strong>Compute’s share does not climb over time here.</strong> Section 4 of the paper lets it rise year by year, which makes a runaway far more common. Section 5 lets some tasks lag, which slows things down. Neither is on this page yet.</li>
+ <li><strong>One company, 18 scores.</strong> Five of the paper’s six authors work at Anthropic, whose models these are.</li></ul></div>
+</section>
+</main>
+<footer><p>The model is from C. Jones, Hermle, B. Jones, Korinek, Tonetti and McCrory, <a href="https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf">Recursive Self-Improvement and the Pace of AI Progress</a>, Anthropic Institute Working Paper 2026-04, 10 December 2026. The authors have not seen this page.</p>
+<p>We read the scores off Figure 1 of the paper, since it prints no table. From those, the page’s fits match the paper’s Table D1 to within rounding. Ashish Kulkarni asked the questions; Claude, which Anthropic makes, wrote the code and drafted the words. This is a first version and may have mistakes.</p></footer>
+<div id="tip" role="tooltip" hidden></div>
+<script>/* Read off the vector shapes in Figure 1 (p. 2) of Jones et al., Anthropic Institute Working Paper 2026-04.
+   Hollow points (below the frontier) are left out, as in the paper. */
+(function(r,f){if(typeof module==='object'&&module.exports)module.exports=f();else r.PACE_DATA=f();})(typeof globalThis!=='undefined'?globalThis:this,function(){return [
+ {
+  "name": "Claude 3 Opus",
+  "date": "2024-02-29",
+  "score": 124.16
+ },
+ {
+  "name": "Claude 3.5 Sonnet",
+  "date": "2024-06-16",
+  "score": 130.0
+ },
+ {
+  "name": "Claude 3.5 Sonnet (new)",
+  "date": "2024-10-10",
+  "score": 132.94
+ },
+ {
+  "name": "Claude 3.7 Sonnet",
+  "date": "2025-02-19",
+  "score": 140.47
+ },
+ {
+  "name": "Claude Opus 4",
+  "date": "2025-05-19",
+  "score": 143.49
+ },
+ {
+  "name": "Claude Sonnet 4.5",
+  "date": "2025-09-22",
+  "score": 147.97
+ },
+ {
+  "name": "Claude Opus 4.5",
+  "date": "2025-11-19",
+  "score": 151.75
+ },
+ {
+  "name": "Claude Opus 4.6",
+  "date": "2026-01-24",
+  "score": 157.63
+ },
+ {
+  "name": "Mythos Preview, early snapshot",
+  "date": "2026-02-24",
+  "score": 163.97
+ },
+ {
+  "name": "Claude Mythos Preview",
+  "date": "2026-04-01",
+  "score": 167.95
+ },
+ {
+  "name": "Claude Mythos 5",
+  "date": "2026-06-01",
+  "score": 169.91
+ },
+ {
+  "name": "Model 2, early",
+  "date": "2026-07-10",
+  "score": 172.05
+ },
+ {
+  "name": "Model 2",
+  "date": "2026-08-07",
+  "score": 175.75
+ },
+ {
+  "name": "Claude Opus 5.5",
+  "date": "2026-09-09",
+  "score": 177.37
+ },
+ {
+  "name": "Claude Mythos 5.2",
+  "date": "2026-09-22",
+  "score": 179.44
+ },
+ {
+  "name": "Model 4",
+  "date": "2026-09-25",
+  "score": 181.81
+ },
+ {
+  "name": "Model 6",
+  "date": "2026-11-06",
+  "score": 183.59
+ },
+ {
+  "name": "Model 7",
+  "date": "2026-11-10",
+  "score": 186.32
+ }
+];});
+
+/* The model of Section 2 fitted as in Section 3 of Jones et al. (2026).
+   g is the pace (index points a year).  d ln g / dt = a + b·g,  a = lambda × input growth.
+   Time t is in years since 1 January 2024. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./data.js'));else root.PACE=factory(root.PACE_DATA);})(typeof globalThis!=='undefined'?globalThis:this,function(data){
+'use strict';
+const YEAR=31557600000,ORIGIN=Date.UTC(2024,0,1);
+const toT=ms=>(ms-ORIGIN)/YEAR,toDate=t=>Number.isFinite(t)&&Math.abs(t)<2e5?new Date(ORIGIN+t*YEAR):null;
+const T=data.map(d=>toT(Date.parse(d.date+'T00:00:00Z'))),Y=data.map(d=>d.score),N=T.length,T0=T[0],TN=T[N-1];
+const POLICY=toT(Date.UTC(2027,0,1)),TINY=1e-9;
+const mean=v=>v.reduce((s,x)=>s+x,0)/v.length;
+
+/* Closed form. Starting from pace g0: how far the index has risen, and the pace, after time x. */
+const E=(a,x)=>Math.abs(a)<TINY?x:Math.expm1(a*x)/a;
+function rise(a,b,g0,x){const e=E(a,x);if(Math.abs(b)<TINY)return g0*e;const z=-b*g0*e;return z<=-1?Infinity:-Math.log1p(z)/b;}
+function paceAt(a,b,g0,x){const z=1-b*g0*E(a,x);return z<=0?Infinity:g0*Math.exp(a*x)/z;}
+function blowUp(a,b,g0){if(b<=TINY)return Infinity;const e=1/(b*g0);return Math.abs(a)<TINY?e:(1+a*e<=0?Infinity:Math.log1p(a*e)/a);}
+
+/* Least squares on the 18 scores. The level is solved exactly; the rest by damped Gauss–Newton. */
+function residuals(a,b,g0){const r=T.map(t=>rise(a,b,g0,t-T0));if(g0<=0||r.some(v=>!Number.isFinite(v)))return null;const level=mean(Y.map((y,i)=>y-r[i]));return {level,e:r.map((v,i)=>v+level-Y[i])};}
+const sse=r=>r?r.e.reduce((s,x)=>s+x*x,0):Infinity;
+function solve(A,v){const n=v.length,m=A.map((r,i)=>[...r,v[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(m[k][i])>Math.abs(m[p][i]))p=k;[m[i],m[p]]=[m[p],m[i]];for(let k=0;k<n;k++)if(k!==i){const f=m[k][i]/m[i][i];for(let j=i;j<=n;j++)m[k][j]-=f*m[i][j];}}return m.map((r,i)=>r[n]/r[i]);}
+function minimise(fn,start){let p=start.slice(),r=fn(p),cost=sse(r),damp=1e-3;const h=p.map(x=>Math.max(1e-6,Math.abs(x)*1e-5));
+ for(let k=0;k<200;k++){const J=p.map((_,j)=>{const q=p.slice(),s=p.slice();q[j]+=h[j];s[j]-=h[j];const u=fn(q),w=fn(s);return u&&w?u.e.map((x,i)=>(x-w.e[i])/(2*h[j])):r.e.map(()=>0);});
+  const JJ=J.map(x=>J.map(y=>x.reduce((s,v,i)=>s+v*y[i],0))),g=J.map(x=>-x.reduce((s,v,i)=>s+v*r.e[i],0));
+  let moved=false;for(let tries=0;tries<25;tries++){const d=solve(JJ.map((row,i)=>row.map((v,j)=>i===j?v*(1+damp)+1e-15:v)),g),q=p.map((x,i)=>x+d[i]),u=fn(q),c=sse(u);if(c<cost){const gain=cost-c;p=q;r=u;cost=c;damp=Math.max(damp/5,1e-12);moved=gain>1e-13;break;}damp*=4;}
+  if(!moved)break;}
+ return {p,level:r.level,rmse:Math.sqrt(cost/N),miss:mean(r.e.map(Math.abs))};}
+const fitGiven=a=>{const f=minimise(([b,g])=>residuals(a,b,g),[0.02-0.04*a,12]);return {a,b:f.p[0],g0:f.p[1],level:f.level,rmse:f.rmse,miss:f.miss};};
+let free,step,steady;
+function fitFree(){if(!free){const f=minimise(([a,b,g])=>residuals(a,b,g),[.5,0,12]);free={a:f.p[0],b:f.p[1],g0:f.p[2],level:f.level,rmse:f.rmse,miss:f.miss};}return free;}
+/* The input growth at which the fitted feedback is exactly zero: the verdict flips here. */
+function tipping(){if(steady===undefined){let lo=.3,hi=.7;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(fitGiven(m).b>0)lo=m;else hi=m;}steady=(lo+hi)/2;}return steady;}
+function fitStep(){if(step)return step;const at=k=>{const X=T.map(t=>[1,t-T0,Math.max(0,t-k)]),A=[0,1,2].map(i=>[0,1,2].map(j=>X.reduce((s,x)=>s+x[i]*x[j],0))),v=[0,1,2].map(i=>X.reduce((s,x,n)=>s+x[i]*Y[n],0)),c=solve(A,v);return {k,c,cost:X.reduce((s,x,n)=>s+(x[0]*c[0]+x[1]*c[1]+x[2]*c[2]-Y[n])**2,0)};};
+ let best=null;for(let k=T[1];k<T[N-2];k+=1/730){const f=at(k);if(!best||f.cost<best.cost)best=f;}
+ const [c0,c1,c2]=best.c;step={before:c1,after:c1+c2,breakDate:toDate(best.k),rmse:Math.sqrt(best.cost/N),index:t=>c0+c1*(t-T0)+c2*Math.max(0,t-best.k)};
+ step.miss=mean(T.map((t,i)=>Math.abs(step.index(t)-Y[i])));step.hits300=toDate(TN+(300-step.index(TN))/step.after);return step;}
+
+const inputGrowth=p=>p.share*Math.log(p.compute)+(1-p.share)*Math.log(p.staff);
+const cache=new Map();
+function fit(a){const k=a.toFixed(6);if(!cache.has(k)){if(cache.size>4000)cache.clear();cache.set(k,fitGiven(a));}return cache.get(k);}
+
+/* beta: how fast ideas get harder to find, implied by the fit. It is a residual, so it moves whenever the assumptions about the past do. */
+const beta=p=>p.lambda*p.share-(p.c||6)*fit(p.lambda*inputGrowth(p)).b;
+/* Fit the past, then run forward. From 1 January 2027 either a policy acts, or p.future replaces the
+   inputs and their returns while beta stays at the value the past implied. The pace does not jump that day. */
+function run(p){
+ const policy=p.policy||'none',a=p.lambda*inputGrowth(p),f=fit(a),{b,g0,level}=f;
+ const past={index:t=>level+rise(a,b,g0,t-T0),pace:t=>paceAt(a,b,g0,t-T0)};
+ const lift=Y[N-1]-past.index(TN);                     // paths run on from the newest score, as in the paper
+ const index0=t=>t<=TN?past.index(t):past.index(t)+lift;
+ const gP=past.pace(POLICY),AP=index0(POLICY);
+ const jump=policy==='double'?2**p.lambda:policy==='halve'?2**-p.lambda:1,q=p.future,a2=q?q.lambda*inputGrowth(q):policy==='freeze'?0:a,b2=q?b+(q.lambda*q.share-p.lambda*p.share)/(p.c||6):b;
+ const acts=(q||policy!=='none')&&Number.isFinite(gP)&&Number.isFinite(AP);
+ const index=t=>!acts||t<=POLICY?index0(t):AP+rise(a2,b2,gP*jump,t-POLICY);
+ const pace=t=>!acts||t<=POLICY?past.pace(t):paceAt(a2,b2,gP*jump,t-POLICY);
+ const explodes=b2>TINY,tInf=!explodes?Infinity:acts?POLICY+blowUp(a2,b2,gP*jump):T0+blowUp(a,b,g0);
+ const ceiling=explodes?Infinity:acts&&a2===0?0:Math.abs(b2)<=TINY?Infinity:-a2/b2;
+ const out={...f,explodes,infinityT:tInf,infinity:toDate(tInf),ceiling,index,pace,fitted:past.index,now:past.pace(TN)};
+ const t300=timeTo(out,300);out.hits300T=t300;out.hits300=toDate(t300);return out;}
+/* When a path first reaches a level. */
+function timeTo(r,level){let lo=T0,hi=Number.isFinite(r.infinityT)?r.infinityT:TN+1;if(!Number.isFinite(r.infinityT)){let k=0;while(r.index(hi)<level){hi=TN+(hi-TN)*2;if(++k>40)return Infinity;}}for(let i=0;i<80;i++){const m=(lo+hi)/2;if(r.index(m)>=level)hi=m;else lo=m;}return hi;}
+/* Where the verdict flips on each dial, holding the others. From 2027 only the push against beta matters. */
+function flip(p){if(p.future){const B=beta(p);return {lambda:B/p.future.share,share:B/p.future.lambda,compute:NaN,staff:NaN};}const s=tipping(),lc=Math.log(p.compute),ls=Math.log(p.staff),need=s/p.lambda;
+ return {lambda:s/inputGrowth(p),share:lc===ls?NaN:(need-ls)/(lc-ls),compute:p.share>0?Math.exp((need-(1-p.share)*ls)/p.share):NaN,staff:p.share<1?Math.exp((need-p.share*lc)/(1-p.share)):NaN};}
+/* Equation (11): the measured acceleration, split into what inputs explain and what is left. */
+function split(p){const total=tipping(),inputs=p.lambda*inputGrowth(p);return {total,inputs,feedback:total-inputs};}
+/* The three forces on the pace: today, or the day after a policy starts. c = index points per log point of ability. */
+function forces(p,c){p={...p,c};const r=run(p),q=p.future,policy=p.policy||'none',pace=!q&&policy==='none'?r.now:r.pace(POLICY+1e-9),a=q?q.lambda*inputGrowth(q):policy==='freeze'?0:r.a;
+ const gQ=pace/c,push=q?q.lambda*q.share:p.lambda*p.share,pull=beta(p);
+ return {inputs:a,better:push*gQ,harder:-pull*gQ,net:a+(push-pull)*gQ,push,pull,ratio:pull>0?push/pull:Infinity,gQ,pace};}
+return {run,beta,fitFree,fitStep,tipping,flip,split,forces,timeTo,inputGrowth,toDate,toT,POLICY,T,Y,T0,TN};
+});
+
+/* Every sentence the page generates about the current settings. Kept apart from the drawing so it can be tested. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./model.js'));else root.WORDS=factory(root.PACE);})(typeof globalThis!=='undefined'?globalThis:this,function(M){
+'use strict';
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const late=d=>!d||d.getUTCFullYear()>=2100,when=d=>MON[d.getUTCMonth()]+' '+d.getUTCFullYear(),short=d=>MON[d.getUTCMonth()].slice(0,3)+' '+d.getUTCFullYear();
+const big=x=>x>1e5?'more than 100,000':Math.round(x).toLocaleString('en-GB'),f2=x=>x.toFixed(2);
+const NAME={freeze:'without the freeze',double:'without the doubling',halve:'without the cut'};
+function gap(years){const m=Math.round(Math.abs(years)*12),dir=years>=0?'later':'sooner';return (m<1?'less than a month':m<24?`${m} month${m===1?'':'s'}`:`${(Math.abs(years)).toFixed(1)} years`)+' '+dir;}
+function verdict(p){
+ const r=M.run(p),pol=p.policy||'none',fut=p.future,plain=pol==='none'&&!fut?r:M.run({...p,policy:'none',future:undefined}),start=pol==='none'&&!fut?r.now:r.pace(M.POLICY+1e-9);let tone,lead,rest;
+ if(r.explodes){tone='run';lead=pol==='none'||pol==='double'?'Runs away.':'Still runs away.';
+  if(late(r.infinity))rest='Infinity comes, but not until after 2100.';
+  else if(pol==='none')rest=`The curve reaches infinity in ${when(r.infinity)}.`;
+  else rest=`Infinity comes in ${when(r.infinity)}, ${gap(r.infinityT-plain.infinityT)} than ${NAME[pol]}.`;}
+ else{tone='hold';const c=big(r.ceiling),s=big(start),edge=r.ceiling>400,move=pol==='double'?'jumps':'drops';lead=edge?'On the edge.':'Levels off.';
+  if(pol==='freeze'||r.ceiling===0){lead='Fades.';rest='AI keeps improving, but by less each year.';}
+  else if(pol!=='none'&&s===c)rest=`The pace ${move} to its ceiling of ${c} points a year.`;
+  else if(start>r.ceiling){if(pol==='none'){lead='Slows down.';rest=`The pace falls towards ${c} points a year.`;}else rest=`The pace ${move} to ${s}, then falls back towards ${c} points a year.`;}
+  else rest=pol==='none'?`The pace climbs to a ceiling of ${c} points a year.`:`The pace ${move} to ${s}, then climbs to a ceiling of ${c} points a year.`;}
+ rest=rest.replace(/\b0 points/,'less than 1 point').replace(/\b1 points/,'1 point');
+ const sub=fut?futureSub(p,r,plain):`${late(r.hits300)?'The index does not pass 300 before 2100.':`The index passes 300 in ${when(r.hits300)}.`} This curve misses the 18 scores by ${f2(r.miss)} points on average.`;
+ return {tone,lead,rest,sub};}
+const passes=r=>late(r.hits300)?'The index does not pass 300 before 2100.':`The index passes 300 in ${when(r.hits300)}.`;
+const changed=p=>['lambda','share','compute','staff'].some(k=>Math.abs(p.future[k]-p[k])>1e-9);
+function futureSub(p,r,plain){if(!changed(p))return passes(r)+' Nothing changes in 2027 yet: move a dial.';
+ const was=plain.explodes?(late(plain.infinity)?'the pace would run away after 2100':`it would reach infinity in ${when(plain.infinity)}`):`the pace would ${plain.now>plain.ceiling?'fall towards':'climb to a ceiling of'} ${big(plain.ceiling)}`;
+ return passes(r)+` Without the change, ${was}.`;}
+const signedBeta=b=>f2(b).replace('-0.00','0.00').replace('-','−');
+function betaNote(p){const b=M.beta(p),v=signedBeta(b),zero=Math.abs(b)<.005;
+ if(p.future)return zero?'β stays at about 0.00, the value that fits the past: ideas get neither harder nor easier to find.':b<0?`β stays at ${v}, the value that fits the past. Below zero, ideas get easier to find.`:`How fast ideas get harder to find (β) stays at ${v}, the value that fits the past.`;
+ return zero?'To fit the past, ideas must be getting neither harder nor easier to find: β is about 0.00.':b<0?`To fit the past, ideas must be getting easier to find: β = ${v}.`:`To fit the past, ideas must be getting harder to find at β = ${v}.`;}
+/* Rounded so that the sum printed on the page adds up. */
+function splitNumbers(p){const s=M.split(p),total=s.total.toFixed(2),inputs=s.inputs.toFixed(2);return {total,inputs,feedback:(total-inputs).toFixed(2).replace('-0.00','0.00')};}
+function splitNote(p){const f=+splitNumbers(p).feedback;
+ if(p.future)return f===0?'Until 2027, inputs explained almost exactly the whole speed-up.':f>0?'Until 2027, inputs explained only part of the speed-up; feedback supplied the rest.':'Until 2027, inputs explained more than the whole speed-up; feedback pulled it back.';
+ return f===0?'Inputs explain almost exactly the whole speed-up, so almost nothing is left for feedback.':f>0?'Inputs explain only part of the speed-up, so feedback has to supply the rest.':'Inputs explain more than the whole speed-up, so feedback has to be pulling it back.';}
+function ratioNote(p,c){const f=M.forces(p,c),a=f.push.toFixed(3),b=f.pull.toFixed(3);
+ if(f.pull<0)return `The pull has turned negative (−${Math.abs(f.pull).toFixed(3)}): at this setting, ideas are getting easier to find.`;
+ if(f.pull<.02&&f.ratio>2)return `The push (${a}) is many times the pull (${b}), so it runs away.`;
+ if(Math.abs(f.ratio-1)<.01)return `Push (${a}) and pull (${b}) almost cancel: this is the tipping point.`;
+ if(f.pull<.05&&f.ratio<=2)return f.ratio>1?`The push (${a}) is larger than the pull (${b}), so it runs away.`:`The push (${a}) is smaller than the pull (${b}), so it levels off.`;
+ return `Push ÷ pull = ${a} ÷ ${b} = ${f.ratio<1.5?f.ratio.toFixed(2):'about '+f.ratio.toFixed(1)}. ${f.ratio>1?'Above 1, so it runs away.':'Below 1, so it levels off.'}`;}
+return {verdict,betaNote,changed,splitNote,splitNumbers,ratioNote,when,short,late,big,f2,gap};
+});
+
+(function(){'use strict';
+const M=PACE,$=s=>document.querySelector(s),START={lambda:.5,share:.75,compute:5,staff:2,policy:'none',c:6};
+let p={...START},pinned=null;
+const {when,short,late,big,f2}=WORDS,signed=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2);
+const DIALS=[
+ {k:'lambda',name:'Assumed returns to research (λ)',later:'Returns to research (λ)',min:.05,max:1,step:.01,show:v=>f2(v),say:v=>`Doubling all research inputs lifts the pace by ${Math.round((2**v-1)*100)}%.`},
+ {k:'compute',name:'Assumed compute growth',later:'Compute growth',min:1,max:15,step:.1,show:v=>`×${+v.toFixed(1)} a year`,say:()=>'The paper uses ×5.'},
+ {k:'staff',name:'Assumed staff growth',later:'Staff growth',min:1,max:6,step:.1,show:v=>`×${+v.toFixed(1)} a year`,say:()=>'The paper uses ×2.'},
+ {k:'share',name:'Assumed compute share (s_K)',later:'Compute’s share (s_K)',min:.3,max:1,step:.01,show:v=>Math.round(v*100)+'%',say:()=>'The paper’s main value is 75%. It tries 50% to 100%.'}];
+$('#dials').innerHTML=`<fieldset class="seg ask"><legend>What the dials ask</legend><div id="ask"><button type="button" data-v="past">What if we misjudged the past?</button><button type="button" data-v="future">What if it changes in 2027?</button></div><p class="small" id="ask-note"></p></fieldset><p class="key"><i style="background:var(--brick-t)"></i>runs away <i style="background:var(--blue-t)"></i>levels off</p>`+DIALS.map(d=>`<div class="dial"><label for="d-${d.k}"><span id="n-${d.k}"></span><output id="o-${d.k}" for="d-${d.k}"></output></label><input type="range" id="d-${d.k}" min="${d.min}" max="${d.max}" step="${d.step}"><p id="s-${d.k}"></p></div>${d.k==='lambda'?'<p id="beta"></p>':''}`).join('')+`<fieldset class="seg" id="lab"><legend>On 1 January 2027, the lab</legend><div id="policy">${[['none','carries on'],['freeze','freezes its inputs'],['double','doubles them once'],['halve','halves them once']].map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join('')}</div></fieldset>`;
+$('#cs').innerHTML=[4,6,8].map(v=>`<button type="button" data-v="${v}">${v}</button>`).join('');
+
+/* Shade each dial by what the verdict would be there. */
+function track(d){const at=v=>p.future?M.run({...p,future:{...p.future,[d.k]:v}}).explodes:M.split({...p,[d.k]:v}).feedback>0,left=at(d.min),right=at(d.max),col=x=>x?'var(--brick-t)':'var(--blue-t)';
+ if(left===right)return `linear-gradient(${col(left)},${col(left)})`;
+ const q=((M.flip(p)[d.k]-d.min)/(d.max-d.min)),pos=`calc(11px + ${q.toFixed(4)}*(100% - 22px))`;
+ return `linear-gradient(90deg,${col(left)} ${pos},var(--ink) ${pos},var(--ink) calc(${pos} + 2px),${col(right)} calc(${pos} + 2px))`;}
+
+let telling;
+function verdict(){const v=WORDS.verdict(p);$('#verdict').innerHTML=`<span class="${v.tone}">${v.lead}</span> ${v.rest}`;$('#verdict2').textContent=v.sub;
+ clearTimeout(telling);telling=setTimeout(()=>$('#say').textContent=`${v.lead} ${v.rest} ${v.sub}`,700);}
+
+const X0=2024,X1=2032;
+function frame(el,h,yMin,yMax,ticks,label){const w=Math.max(280,el.clientWidth),L=40,R=8,T=10,B=24,x=t=>L+(t/(X1-X0))*(w-L-R),y=v=>T+(yMax-v)/(yMax-yMin)*(h-T-B);
+ let s='';for(const v of ticks)s+=`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--hair)"/><text x="${L-7}" y="${y(v)+5}" text-anchor="end">${v}</text>`;
+ const gap=w<480?2:1;for(let Y=X0;Y<=X1;Y+=gap)s+=`<line x1="${x(Y-X0)}" x2="${x(Y-X0)}" y1="${h-B}" y2="${h-B+5}" stroke="var(--muted)"/><text x="${x(Y-X0)}" y="${h-5}" text-anchor="${Y===X1?'end':'middle'}">${Y}</text>`;
+ return {w,h,x,y,L,R,T,B,yMin,yMax,s,end:body=>{el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${label}">${s}${body}</svg>`}};}
+/* Draw a path until it leaves the top of the chart. */
+function path(fr,fn,a,b){let d='',prev=null;const n=260;for(let i=0;i<=n;i++){const t=a+(b-a)*i/n,v=fn(t);if(v>fr.yMax){if(prev){let lo=prev,hi=t;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(fn(m)>fr.yMax)hi=m;else lo=m}d+=`L${fr.x(lo).toFixed(1)} ${fr.y(Math.min(fr.yMax,fn(lo))).toFixed(1)}`;return {d,exit:lo}}return {d:'',exit:a}}d+=(d?'L':'M')+fr.x(t).toFixed(1)+' '+fr.y(v).toFixed(1);prev=t}return {d,exit:null};}
+const line=(d,st)=>`<path d="${d}" fill="none" ${st}/>`;
+
+function charts(r,plain){const col=r.explodes?'var(--brick)':'var(--blue)',END=X1-X0,phone=innerWidth<720,step=M.fitStep();
+ const inf=r.infinityT,showInf=fr=>r.explodes&&inf<END?`<line x1="${fr.x(inf)}" x2="${fr.x(inf)}" y1="${fr.T}" y2="${fr.h-fr.B}" stroke="var(--brick)" stroke-dasharray="1 5" stroke-linecap="round" stroke-width="2"/>`:'';
+ const moved=p.future?WORDS.changed(p):p.policy!=='none',was=plain.explodes?'var(--brick)':'var(--blue)',policyLine=fr=>!moved&&!p.future?'':`<line x1="${fr.x(M.POLICY)}" x2="${fr.x(M.POLICY)}" y1="${fr.T}" y2="${fr.h-fr.B}" stroke="var(--muted)"/>`;
+ let fr=frame($('#c-index'),phone?290:345,100,400,[100,150,200,250,300,350,400],`Index from 2024 to 2032. ${$('#verdict').textContent} ${$('#verdict2').textContent}`),b='';
+ b+=`<line x1="${fr.L}" x2="${fr.w-fr.R}" y1="${fr.y(300)}" y2="${fr.y(300)}" stroke="var(--muted)"/><text class="halo" x="${fr.L+6}" y="${fr.y(300)-7}">300${phone?'':', the paper’s benchmark'}</text>`;
+ b+=showInf(fr)+policyLine(fr);
+ b+=line(path(fr,step.index,M.T0,END).d,'stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 5"');
+ b+=`<text class="halo" x="${fr.x(END)-2}" y="${r.index(END)<step.index(END)+12?fr.y(step.index(END))-10:fr.y(step.index(END-(phone?60:165)/((fr.w-fr.L-fr.R)/END)))+17}" text-anchor="end">${phone?'one step':'One step in October 2025'}</text>`;
+ if(pinned)b+=line(path(fr,pinned.index,M.T0,END).d,'stroke="var(--ink)" stroke-opacity=".38" stroke-width="3"');
+ if(moved)b+=line(path(fr,plain.index,M.POLICY,END).d,`stroke="${was}" stroke-width="2" stroke-opacity=".4"`);
+ b+=line(path(fr,r.fitted,M.T0,M.TN).d,`stroke="${col}" stroke-width="2"`)+line(path(fr,r.index,M.TN+1e-6,END).d,`stroke="${col}" stroke-width="3.5"`);
+ if(r.hits300T<END)b+=`<circle cx="${fr.x(r.hits300T)}" cy="${fr.y(300)}" r="6" fill="var(--paper)" stroke="${col}" stroke-width="3"/><text class="halo ${r.explodes?'run':'hold'}" x="${fr.x(r.hits300T)-11}" y="${fr.y(300)-9}" text-anchor="end">${short(r.hits300)}</text>`;
+ if(r.explodes&&inf<END)b+=`<text class="halo run" x="${fr.x(inf)+(fr.x(inf)>fr.w-(phone?82:120)?-7:7)}" y="${fr.T+14}" text-anchor="${fr.x(inf)>fr.w-(phone?82:120)?'end':'start'}">${phone?'∞':'infinity,'} ${short(r.infinity)}</text>`;
+ b+=PACE_DATA.map((d,i)=>`<circle class="dot" data-i="${i}" cx="${fr.x(M.T[i])}" cy="${fr.y(d.score)}" r="4" fill="var(--ink)"/>`).join('')+PACE_DATA.map((d,i)=>`<circle class="hit" data-i="${i}" cx="${fr.x(M.T[i])}" cy="${fr.y(d.score)}" r="9" fill="transparent"/>`).join('');
+ fr.end(b);
+ fr=frame($('#c-pace'),phone?200:215,0,120,[0,40,80,120],'Pace in index points a year, 2024 to 2032.');b=showInf(fr)+policyLine(fr);
+ b+=line(path(fr,t=>t<M.toT(+step.breakDate)?step.before:step.after,M.T0,END).d,'stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 5"');
+ if(pinned)b+=line(path(fr,pinned.pace,M.T0,END).d,'stroke="var(--ink)" stroke-opacity=".38" stroke-width="3"');
+ if(moved)b+=line(path(fr,plain.pace,M.POLICY,END).d,`stroke="${was}" stroke-width="2" stroke-opacity=".4"`);
+ if(!r.explodes&&r.ceiling>0&&r.ceiling<=116)b+=`<line x1="${fr.x(M.TN)}" x2="${fr.w-fr.R}" y1="${fr.y(r.ceiling)}" y2="${fr.y(r.ceiling)}" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="2 4"/><text class="halo hold" x="${fr.w-fr.R}" y="${fr.y(r.ceiling)-(r.pace(M.POLICY+1e-9)>r.ceiling?16:7)}" text-anchor="end">${r.pace(M.POLICY+1e-9)>r.ceiling?'heading for':'ceiling,'} ${big(r.ceiling)}</text>`;
+ b+=line(path(fr,r.pace,M.T0,END).d,`stroke="${col}" stroke-width="3.5"`);
+ b+=`<circle cx="${fr.x(M.TN)}" cy="${fr.y(plain.now)}" r="4.5" fill="var(--ink)"/><text class="halo ink" x="${fr.x(M.TN)-9}" y="${fr.y(plain.now)-9}" text-anchor="end">${phone?'curve now':'this curve now'}, ${Math.round(plain.now)}</text>`;
+ fr.end(b);}
+
+function splitView(){const s=M.split(p),n=WORDS.splitNumbers(p),el=$('#split'),w=Math.max(260,el.clientWidth),max=Math.max(1.5,s.inputs*1.04),x=v=>v/max*(w-4)+2,pos=s.feedback>0,a=x(s.inputs),t=x(s.total);
+ let b=`<rect x="${x(0)}" y="26" width="${Math.max(0,a-x(0))}" height="26" fill="var(--blue)"/>`;
+ b+=pos?`<rect x="${a}" y="26" width="${t-a}" height="26" fill="var(--brick)"/>`:`<rect x="${t}" y="58" width="${a-t}" height="14" fill="var(--brick)"/>`;
+ b+=`<line x1="${t}" x2="${t}" y1="18" y2="78" stroke="var(--ink)" stroke-width="2"/><text class="ink" x="${t}" y="13" text-anchor="middle">0.48, the speed-up</text>`;
+ el.innerHTML=`<svg viewBox="0 0 ${w} 82" width="100%" height="82" role="img" aria-label="Inputs explain ${n.inputs} of ${n.total}; feedback is ${n.feedback}">${b}</svg><p class="sum">${n.total} = <span class="hold">${n.inputs} from inputs</span> ${+n.feedback>=0?'+':'−'} <span class="run">${f2(Math.abs(n.feedback))} ${+n.feedback>=0?'feedback':'drag'}</span></p><p class="small">${WORDS.splitNote(p)}</p>`;}
+
+function forcesView(){const f=M.forces(p,p.c),today=!p.future&&p.policy==='none',el=$('#forces'),w=Math.max(260,el.clientWidth),rows=[['More inputs',f.inputs,'var(--blue)'],['Better AI',f.better,'var(--brick)'],[f.pull<0?'Easier ideas':'Harder ideas',f.harder,'var(--muted)'],['Net',f.net,'var(--ink)']],max=Math.max(1,...rows.map(r=>Math.abs(r[1]))),mid=92+(w-92)/2-20,half=(w-92)/2-30,x=v=>mid+v/max*half;
+ $('#forces-h').textContent=today?'What acts on the pace today':'What acts on the pace on 2 January 2027';
+ el.innerHTML=`<svg viewBox="0 0 ${w} 128" width="100%" height="128" role="img" aria-label="${rows.map(r=>r[0]+' '+signed(r[1])).join(', ')}">`+rows.map(([n,v,col],i)=>{const y=i*32+2,l=Math.min(x(0),x(v));return `<text class="ink" x="0" y="${y+18}">${n}</text><rect x="${l}" y="${y+3}" width="${Math.max(1.5,Math.abs(x(v)-x(0)))}" height="20" fill="${col}"/><text class="ink" x="${w}" y="${y+18}" text-anchor="end" style="font-variant-numeric:lining-nums tabular-nums">${signed(v)}</text>`}).join('')+`<line x1="${mid}" x2="${mid}" y1="0" y2="126" stroke="var(--hair)"/></svg><p class="small">${WORDS.ratioNote(p,p.c)} The net is the speed-up ${today?'today':'that day'}; 0.48 is the average since 2024.</p>`;}
+
+const ASK={past:'The page refits the curve to the 18 scores each time, then assumes the same conditions carry on.',future:'The past stays as fitted. Each dial changes one thing from 1 January 2027. We assume the pace does not jump that day.'};
+function draw(){const r=M.run(p),plain=M.run({...p,policy:'none',future:undefined}),q=p.future||p,mode=p.future?'future':'past';
+ document.querySelectorAll('#ask button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode));$('#ask-note').textContent=ASK[mode];$('#lab').hidden=!!p.future;$('#beta').innerHTML=WORDS.betaNote(p).replace(/(β = )?−?\d\.\d\d/,'<strong>$&</strong>');
+ $('#split-h').textContent=p.future?'Where the past speed-up came from':'Where the speed-up comes from';
+ $('#c-note').textContent=p.future?'Here c can change the verdict, because it sets how hard ideas are to find.':'This dial resizes two of the bars, and β with them. The net and the verdict stay the same.';
+ for(const d of DIALS){const i=$('#d-'+d.k);i.value=q[d.k];$('#n-'+d.k).innerHTML=(p.future?d.later:d.name).replace('s_K','s<sub>K</sub>');i.style.setProperty('--track',track(d));i.setAttribute('aria-valuetext',d.show(q[d.k]));$('#o-'+d.k).textContent=d.show(q[d.k]);$('#s-'+d.k).textContent=p.future?`${d.show(p[d.k])} until 2027.`:d.say(p[d.k]);}
+ document.querySelectorAll('#policy button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.policy));document.querySelectorAll('#cs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===p.c));
+ $('#pin').textContent=pinned?'Drop the grey curve':'Keep this curve to compare';
+ verdict();charts(r,plain);splitView();forcesView();}
+const set=(q,pin)=>{p={...START,...q};pinned=pin?M.run({...START,...pin}):null;draw();$('.bench').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+
+const fourOf=x=>({lambda:x.lambda,share:x.share,compute:x.compute,staff:x.staff}),B={...START},L=x=>M.run({...B,...x}),flip=M.flip(B),flipK=M.flip({...B,lambda:.25}).compute,yrs=(a,b)=>(a-b).toFixed(1);
+const J=L({lambda:.5,policy:'double'}),K=L({lambda:.5});
+const TRIES=[
+ {q:'Four settings of λ: 0.1, 0.25, 0.5 and 1. Which one best matches the past?',b:'Set λ to 0.1 and keep λ = 1 in grey',go:()=>set({lambda:.1},{lambda:1}),a:()=>`They are hard to tell apart. In that order, they miss the scores by ${[.1,.25,.5,1].map(l=>f2(L({lambda:l}).miss)).join(', ')} points on average. Yet the first reaches infinity in ${when(L({lambda:.1}).infinity)}, and the last settles at ${big(L({lambda:1}).ceiling)} points a year. Score them by root-mean-square, as the paper does, and the order changes. The scores leave λ open, and the choice of λ changes the future.`},
+ {q:'Slide λ down from 1. Where does the verdict flip, and why does assuming weaker returns bring the runaway?',b:'Set λ to 1',go:()=>set({lambda:1}),a:()=>`It flips at about ${f2(flip.lambda)}. The speed-up is fixed at 0.48. When returns are weak, adding compute and people explains little of it, so feedback has to explain the rest. Lower returns do not cause the runaway: they change what we must believe about the past.`},
+ {q:'Now suppose returns to research really do halve, on 1 January 2027, and nothing else changes. Does the index reach 300 sooner or later?',b:'Halve λ from 2027',go:()=>set({future:{...fourOf(START),lambda:.25}}),a:()=>`Later: ${when(L({future:{...fourOf(START),lambda:.25}}).hits300)} instead of ${when(K.hits300)}. Neither path runs away. The pace falls towards ${big(L({future:{...fourOf(START),lambda:.25}}).ceiling)} points a year, where it was heading for ${big(K.ceiling)}. Now ask the other question. If returns had been 0.25 all along, the curve would reach infinity in ${when(L({lambda:.25}).infinity)}, because β has to drop from ${f2(M.beta(B))} to ${f2(M.beta({...B,lambda:.25}))} to fit the same past.`},
+ {q:'Suppose the authors undercounted: compute really grew faster than five times a year. Does a runaway become more likely, or less?',b:'Set λ to 0.25, then raise compute',go:()=>set({lambda:.25},{lambda:.25}),a:()=>`Less likely. Faster-growing inputs explain more of the 0.48, which leaves less for feedback. At λ = 0.25 the runaway disappears once compute grows about ${flipK.toFixed(0)} times a year. Solow’s residual shrinks the same way when you find capital growth you had missed.`},
+ {q:'The lab freezes its compute and staff for good. Does that stop a runaway?',b:'Set λ to 0.25 and freeze',go:()=>set({lambda:.25,policy:'freeze'}),a:()=>`No. At λ = 0.25, infinity moves from ${when(L({lambda:.25}).infinity)} to ${when(L({lambda:.25,policy:'freeze'}).infinity)}. The freeze removes new inputs and leaves the feedback alone. Now set λ to 0.5: there the same freeze makes the pace fade, and 300 arrives ${yrs(L({lambda:.5,policy:'freeze'}).hits300T,K.hits300T)} years later.`},
+ {q:'One night the lab doubles its compute and staff, once. Where does the pace settle?',b:'Set λ to 0.5 and double once',go:()=>set({lambda:.5,policy:'double'}),a:()=>`At the same ceiling of ${big(K.ceiling)}. The pace jumps at once, then climbs to where it was heading anyway. The index ends up higher for good, so 300 arrives ${Math.round((K.hits300T-J.hits300T)*12)} months sooner. Growth economists call this a level effect.`}];
+$('#tries').innerHTML=TRIES.map((t,i)=>`<li><p>${t.q}</p><button type="button" data-try="${i}">${t.b}</button><details><summary>What happens, and why</summary><p>${t.a()}</p></details></li>`).join('');
+const st=M.fitStep(),N={accel:Math.round((Math.exp(+M.tipping().toFixed(2))-1)*100),stepMiss:f2(st.miss),freeMiss:f2(M.fitFree().miss),step300:when(st.hits300)};
+document.querySelectorAll('[data-n]').forEach(e=>e.textContent=N[e.dataset.n]);
+
+$('#dials').addEventListener('input',e=>{const k=e.target.id.slice(2);if(k in p){(p.future||p)[k]=+e.target.value;draw()}});
+$('#ask').addEventListener('click',e=>{const v=e.target.dataset.v;if(v==='past'&&p.future)p={...p,future:undefined};if(v==='future'&&!p.future)p={...p,policy:'none',future:{lambda:p.lambda,share:p.share,compute:p.compute,staff:p.staff}};if(v)draw()});
+$('#policy').addEventListener('click',e=>{if(e.target.dataset.v){p.policy=e.target.dataset.v;draw()}});
+$('#cs').addEventListener('click',e=>{if(e.target.dataset.v){p.c=+e.target.dataset.v;draw()}});
+$('#pin').addEventListener('click',()=>{pinned=pinned?null:M.run(p);draw()});$('#reset').addEventListener('click',()=>{p={...START};pinned=null;draw()});
+$('#tries').addEventListener('click',e=>{const i=e.target.dataset.try;if(i!==undefined)TRIES[i].go()});
+$('#theme')?.addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('lfe-theme',r.dataset.theme)}catch(e){}});
+const tip=$('#tip'),show=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined){tip.hidden=true;return}const d=PACE_DATA[i],dt=new Date(d.date);tip.textContent=`${d.name}: ${Math.round(d.score)}. Released inside Anthropic in ${when(dt)}.`;tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY+14)+'px'};
+$('#c-index').addEventListener('pointermove',show);$('#c-index').addEventListener('pointerdown',show);$('#c-index').addEventListener('pointerleave',()=>tip.hidden=true);
+let W=0;new ResizeObserver(()=>{const w=$('#c-index').clientWidth;if(w!==W){W=w;draw()}}).observe($('#c-index'));
+$('#scores').innerHTML=PACE_DATA.map(d=>`<tr><td>${d.name}</td><td>${short(new Date(d.date))}</td><td>${Math.round(d.score)}</td></tr>`).join('');
+draw();window.PACE_STATE=()=>({...p});
+})();
+</script></body></html>

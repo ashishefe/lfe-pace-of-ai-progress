@@ -1,0 +1,5 @@
+/* Only for the copy on lfe.econforeverybody.com: the house colours, width and bars. */
+:root,:root[data-theme=dark]{--hair:var(--hairline);--blue:var(--accent)}
+body{padding:0}.wrap{width:var(--site-w);margin-inline:auto}h1,h2{max-width:none}.chart{margin:0}figcaption{margin:0;font-style:normal;line-height:inherit;max-width:none}
+#tabs,.top,.chart,figure,.bench{scroll-margin-top:56px}
+@media(max-width:899px){.topic-bar{position:static}.topic-bar .bar-inner{flex-wrap:nowrap;overflow-x:auto}.topic-bar nav{flex-wrap:nowrap;white-space:nowrap}.topic-name{white-space:nowrap;flex:none}#tabs,.top,.chart,figure,.bench{scroll-margin-top:0}}

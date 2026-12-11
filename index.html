@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Will AI keep speeding up, or settle down?</title>
+<script>(function(){var s=null;try{s=localStorage.getItem('lfe-theme')}catch(e){}document.documentElement.dataset.theme=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<style>/* A lab bench on LFE paper: dials left, curves in the middle, the reason on the right. Blue is what inputs explain; brick is feedback. */
+:root{--paper:oklch(99.1% .004 96);--ink:oklch(24% .016 80);--muted:oklch(46% .014 80);--hair:oklch(87.5% .009 92);--blue:oklch(45% .125 257);--brick:oklch(50% .15 35);--blue-t:oklch(45% .125 257/.2);--brick-t:oklch(50% .15 35/.28);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+:root[data-theme=dark]{--paper:oklch(22.5% .012 80);--ink:oklch(90% .013 90);--muted:oklch(72% .013 88);--hair:oklch(37% .013 82);--blue:oklch(75% .09 252);--brick:oklch(73% .13 40);--blue-t:oklch(75% .09 252/.25);--brick-t:oklch(73% .13 40/.32);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--serif);padding:0 max(20px,calc((100vw - 1480px)/2 + 36px))}
+h1{font-size:clamp(1.9rem,3.2vw,2.7rem);line-height:1.08;font-weight:600;letter-spacing:-.015em;margin:0;text-wrap:balance}h2{font-size:1.15rem;font-weight:600;line-height:1.25;margin:0 0 .5rem}
+.top{display:flex;justify-content:space-between;gap:1.5rem;padding:26px 0 14px}.sub{margin:.5rem 0 0;color:var(--muted);font-size:1.08rem;line-height:1.4}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--hair);padding:.35rem .75rem;cursor:pointer;min-height:40px;border-radius:3px}button:hover{border-color:var(--muted)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.icon{width:40px;height:40px;padding:0;border-radius:50%;flex:none}
+.bench{border-top:1px solid var(--hair);display:grid;grid-template-columns:minmax(0,1fr);gap:18px 40px;padding-top:12px}
+.verdict{position:sticky;top:0;background:var(--paper);z-index:3;padding:8px 0;border-bottom:1px solid var(--hair)}#verdict,#verdict2{margin:0}#verdict{font-size:clamp(1.35rem,2.3vw,1.95rem);line-height:1.15;font-weight:600}#verdict2{color:var(--muted);font-size:1rem}
+.run{color:var(--brick)}.hold{color:var(--blue)}
+figure{margin:0 0 8px}figcaption{font-size:.97rem;color:var(--muted)}figcaption strong{color:var(--ink)}.chart{width:100%}.chart svg{display:block;width:100%;overflow:visible}svg text{font:14px var(--serif);fill:var(--muted)}svg text.ink{fill:var(--ink)}svg text.run{fill:var(--brick)}svg text.hold{fill:var(--blue)}svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
+.keep{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.dial{margin:0 0 12px}.dial label{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;font-weight:600;line-height:1.25}.dial output{font-variant-numeric:lining-nums tabular-nums;font-size:1.15rem;white-space:nowrap}.dial p{margin:.1rem 0 0;font-size:.93rem;line-height:1.35;color:var(--muted)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:10px;background:var(--track);border-radius:2px}input[type=range]::-moz-range-track{height:10px;background:var(--track);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-6px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
+.key{font-size:.93rem;line-height:1.4;color:var(--muted);margin:0 0 14px}.key i{display:inline-block;width:22px;height:10px;border-radius:2px;margin-right:.3rem}
+.seg{border:0;margin:0;padding:0;min-width:0}.seg legend{font-weight:600;padding:0;margin-bottom:.4rem;line-height:1.25}.seg div{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}.why .seg legend{font-size:1rem}
+.small{font-size:.93rem;line-height:1.4;color:var(--muted);margin:.4rem 0 0}.why>div{margin-bottom:18px}.why p{margin:.3rem 0 0}.sum{font-variant-numeric:lining-nums tabular-nums;font-size:1.05rem}
+.try{margin-top:40px;border-top:1px solid var(--hair);padding-top:22px}.try h2,.notes h2{font-size:1.45rem}.try>p{margin:0 0 .6rem;color:var(--muted)}ol{margin:0;padding:0;list-style:none;counter-reset:t}
+.try li{counter-increment:t;border-top:1px solid var(--hair);padding:14px 0;display:grid;gap:6px 24px}.try li>p{margin:0;max-width:60ch}.try li>p::before{content:counter(t) ". ";color:var(--muted)}.try button{justify-self:start}details{max-width:66ch}summary{cursor:pointer;color:var(--blue);padding:.35rem 0}details p{margin:.3rem 0 .6rem}
+.notes{display:grid;gap:30px 56px;margin-top:36px;border-top:1px solid var(--hair);padding-top:22px}.notes p,.notes li{max-width:64ch}.notes ul{padding-left:1.1rem;margin:0}.notes li{margin-bottom:.6rem}.notes p{margin:0 0 .8rem}.eq{font-size:1.02rem}
+footer{border-top:1px solid var(--hair);margin:34px 0 40px;padding-top:16px;color:var(--muted);font-size:.95rem}footer p{max-width:100ch;margin:0 0 .6rem}a{color:var(--blue)}
+#tip{position:fixed;z-index:9;background:var(--ink);color:var(--paper);padding:.3rem .6rem;font-size:.92rem;line-height:1.35;pointer-events:none;max-width:250px}
+@media(min-width:720px){.try li{grid-template-columns:minmax(0,1fr) auto}.try details{grid-column:1}.try button{grid-column:2;grid-row:1;justify-self:end}}
+@media(min-width:720px) and (max-width:1139px){.bench{grid-template-columns:1fr 1fr}.verdict,.charts{grid-column:1/-1}.charts{order:1}.dials{order:2}.why{order:3}}
+@media(max-width:719px){.bench{gap:10px}.verdict,.charts{display:contents}#verdict{order:1;position:sticky;top:0;z-index:3;background:var(--paper);padding:8px 0;margin:0;border-bottom:1px solid var(--hair)}#verdict2{order:2}.f-index{order:3}.dials{order:4}.why{order:5;margin-top:14px}.f-pace{order:6}.keep{order:7}}
+@media(min-width:1000px){.notes{grid-template-columns:1fr 1fr}#tries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px}.try li{display:block}.try button{margin:.5rem 0 .2rem}}
+@media(min-width:1140px){.bench{grid-template-columns:290px minmax(0,1fr) 310px;grid-template-areas:"v v v" "d c w"}.verdict{grid-area:v;position:static;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 22px;padding:0 0 10px}.dials{grid-area:d}.charts{grid-area:c}.why{grid-area:w}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}table{border-collapse:collapse;font-size:.95rem;margin:.3rem 0 1rem}th,td{text-align:left;font-weight:400;padding:.2rem 1.4rem .2rem 0;border-bottom:1px solid var(--hair)}th{font-weight:600}td:last-child{font-variant-numeric:lining-nums tabular-nums}
+@media(max-width:719px){#verdict{font-size:1.25rem;min-height:calc(3.45em + 17px)}}
+[hidden]{display:none!important}.ask{margin-bottom:12px}.ask div{flex-direction:column}.ask button{text-align:left}#beta{margin:-4px 0 14px;font-size:.98rem;line-height:1.35;font-variant-numeric:lining-nums tabular-nums}.key i:last-of-type{margin-left:.9rem}
+
+#tabs{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--hair);gap:0 14px}
+#tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;margin-bottom:-1px;text-align:left;padding:.55rem 0;line-height:1.25;color:var(--muted);display:flex;gap:.5rem;align-items:baseline}#tabs button:hover{color:var(--ink)}#tabs button[aria-selected=true]{color:var(--ink);font-weight:600}#tabs{position:relative}#marker{position:absolute;left:0;bottom:-1px;width:0;height:3px;background:var(--ink);transition:transform .3s cubic-bezier(.3,.7,.2,1),width .3s cubic-bezier(.3,.7,.2,1)}#tabs .n{font-variant-numeric:lining-nums}
+.step{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 56px;padding-top:24px;outline:0}.step[hidden],[hidden]{display:none!important}
+.step h2{font-size:1.7rem;margin:0 0 .6rem}.tell p{margin:0 0 .8rem;max-width:60ch}.note{color:var(--muted)}figure{min-width:0}
+.ask{margin:16px 0;padding:14px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}.ask label{display:flex;justify-content:space-between;gap:1rem;font-weight:600;font-size:1.1rem;line-height:1.3}.ask output{font-size:1.4rem;font-variant-numeric:lining-nums tabular-nums}.ask button{margin-top:6px}
+.dial{margin-bottom:14px}.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.95rem;margin:0!important;max-width:none!important}.ends.three{position:relative}#tie{left:50%;position:absolute;transform:translateX(-50%);color:var(--ink)}
+input[type=range]{--track:var(--hair)}.verdict2{font-size:clamp(1.3rem,2vw,1.7rem);font-weight:600;line-height:1.2;margin:0 0 .5rem;min-height:2.4em}
+#revealed{outline:0}.more{border-top:1px solid var(--hair);padding-top:14px}.more p{margin:0 0 .7rem;max-width:80ch}.third{border-top:1px solid var(--hair);padding-top:.8rem}#guess-say{min-height:4.7em}.ink{color:var(--ink)}.next{margin:26px 0 0}.next button{background:var(--ink);color:var(--paper);border-color:var(--ink);padding:.55rem 1.1rem;font-size:1.05rem}
+#world-say{min-height:4.7em}
+@media(min-width:1000px){.step{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.more{grid-column:1/-1}}
+@media(max-width:719px){#tabs{grid-template-columns:repeat(6,auto);gap:0}#tabs button{justify-content:center;min-height:46px;font-size:1.1rem}#tabs .q{display:none}.verdict2{min-height:3.6em;margin:0}#world-say{min-height:7.8em}#p1,#p2,#p3{display:flex;flex-direction:column;gap:12px}#p1 .tell,#p2 .tell,#p3 .tell{display:contents}#p1 .tell>*,#p2 .tell>*,#p3 .tell>*{margin-top:0;margin-bottom:0}
+#p1 figure{order:1}#p1 .ask{order:2}#p1 #revealed{order:3}#p2 figure{order:1}#p2 #chain-say,#p2 details,#p2 .third{order:2}#p3 figure{order:2}#p3 #world-say,#p3 #bar,#p3 .note{order:3}#p3 .more{order:4}figure .verdict2{min-height:3.6em}}
+.either{margin:.6rem 0 0;max-width:80ch}#cap3{min-height:1.5em}
+@media(max-width:719px){#cap3{min-height:4.7em}}
+/* Words that open a note. The marks beneath them are the note's picture, folded up. */
+.mark{display:inline;min-height:0;padding:0 0 5px;border:0;border-radius:0;white-space:nowrap;position:relative;color:inherit;font-weight:inherit;transition:background-position .18s ease-out}.mark::after{content:"";position:absolute;inset:-8px -6px}
+.mark.points{background:radial-gradient(circle at 50% 50%,var(--blue) 1.1px,transparent 1.6px) 0 calc(100% - 1px)/calc(100%/var(--n)) 4px repeat-x}
+.mark.pair{background:linear-gradient(var(--blue),var(--blue)) 0 calc(100% - 4px)/100% 1.5px no-repeat,repeating-linear-gradient(90deg,var(--blue) 0 5px,transparent 5px 9px) 0 100%/100% 1.5px no-repeat}
+.mark.points:hover{background-position:0 100%}.mark:hover,.mark[aria-expanded=true]{color:var(--blue)}
+.mark[aria-expanded=true],.mark.closing{background-image:none}
+.card{position:relative;box-sizing:border-box;padding:14px 18px 12px;margin:0 0 .9rem;max-width:60ch}.card .sheet{position:absolute;inset:0;border:1px solid var(--muted);border-radius:3px}.card .marks{position:relative;display:block;width:100%;overflow:visible;pointer-events:none}
+.card .words{position:relative}.card .words p{margin:.5rem 0 0}.card label{display:block;font-weight:600;margin-top:.5rem;line-height:1.3}.card .said{min-height:1.5em}@media(max-width:719px){.card .said{min-height:2.9em}}.card .words .fine{color:var(--muted);font-size:.95rem}
+.mark.bend::before{content:"";position:absolute;inset:auto 0 1px;height:7px;background:var(--blue);--k:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 7' preserveAspectRatio='none'%3E%3Cpath d='M0 6L61 6L100 1' fill='none' stroke='%23000' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");-webkit-mask:var(--k) 0 0/100% 100% no-repeat;mask:var(--k) 0 0/100% 100% no-repeat}.mark.bend[aria-expanded=true]::before,.mark.bend.closing::before{display:none}
+.mark.part{background:linear-gradient(90deg,var(--blue) 75%,var(--blue-t) 75%) 0 100%/100% 3px no-repeat}.mark.hold-up{background:linear-gradient(90deg,var(--blue) 90%,var(--brick) 90%) 0 100%/100% 3px no-repeat}
+.mark.lag{background:linear-gradient(var(--blue),var(--blue)) 0 calc(100% - 4px)/100% 1.5px no-repeat,linear-gradient(var(--brick),var(--brick)) 100% 100%/65% 1.5px no-repeat}
+.mark.part[aria-expanded=true],.mark.hold-up[aria-expanded=true],.mark.lag[aria-expanded=true],.mark.closing{background-image:none}
+.step .seg{margin:14px 0 16px}.step .seg legend{font-size:1.1rem}.brakes{display:grid;gap:8px}.ask .tick{display:flex;justify-content:flex-start;align-items:center;gap:.7rem;min-height:40px;cursor:pointer}.tick input{width:20px;height:20px;margin:0;accent-color:var(--ink);flex:none}.brakes output{font-size:1.1rem}
+#take-say{min-height:4.7em}#both{margin-top:14px}#both p{margin:0 0 .4rem}.again{max-width:620px}.again p{margin:.4rem 0 0}
+@media(max-width:719px){#p4,#p5{display:flex;flex-direction:column;gap:12px}#p4 .tell>*,#p5 .tell>*{margin-bottom:12px}#p4 #take-v,#p5 #brake-v{min-height:4.8em}#cap4{min-height:4.7em}}
+@media(max-width:719px){#p4 .tell{display:contents}#p4 figure{order:1}#p4 #hardpart{order:2}#p4 .more{order:3}#hardpart>*{margin-bottom:12px}}
+.echo{display:none;margin:.4rem 0 0;font-weight:600}@media(max-width:719px){.echo{display:block}.echo.run{color:var(--brick)}.echo.hold{color:var(--blue)}}
+.layers{border-bottom:1px solid var(--hair);margin-top:16px}.layer{display:grid;grid-template-columns:84px 1fr;gap:18px;align-items:center;border-top:1px solid var(--hair);padding:12px 0}.layer>svg{width:84px;height:56px;overflow:visible}
+.layer .seg{margin:0}.layer .seg legend,.layer label{font-size:1.1rem;font-weight:600;line-height:1.3}.layer p{margin:.35rem 0 0;min-height:1.5em}.layer .key{width:26px;height:9px;margin-right:8px;display:inline-block;vertical-align:middle}
+.layer .tick{display:flex;align-items:center;gap:.7rem;min-height:40px;cursor:pointer}.waits label{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.waits output{white-space:nowrap}.waits input{width:100%;display:block}
+@media(max-width:719px){.layer{grid-template-columns:60px 1fr;gap:14px;align-items:start}.layer>svg{width:60px;height:40px;margin-top:6px}#adds-wait{min-height:3em}}
+.loop svg{display:block;width:100%;max-width:300px;height:auto;margin:-2px 0 10px}.loop svg text{font-size:16px}.loop g{transition:stroke-width .4s ease,stroke .4s ease}#thennow{margin-top:10px}#thennow svg{display:block;overflow:visible}@media(prefers-reduced-motion:reduce){.loop g,#marker{transition:none}}
+.fan-title{margin-bottom:.3rem}#fan{margin-bottom:12px}.fans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 40px;margin:4px 0 18px;max-width:900px}.fans p{margin:0 0 .3rem}
+.folders{display:grid;grid-template-columns:repeat(5,1fr);column-gap:8px;margin:16px 0 18px}.folders button{grid-row:1;text-align:left;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-weight:600;line-height:1.3;padding:12px 14px;border:1px solid var(--hair);border-bottom-color:var(--muted);border-radius:3px 3px 0 0;position:relative}
+.folders button::after{content:"";flex:none;width:8px;height:8px;margin-top:5px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s}.folders button[aria-expanded=true]{border-color:var(--muted);border-bottom-color:var(--paper);z-index:1}.folders button[aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
+.answer{grid-column:1/-1;grid-row:2;border:1px solid var(--muted);margin-top:-1px;padding:16px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,62ch));gap:0 48px;animation:unfold .22s ease-out}.answer p{margin:0}@keyframes unfold{from{opacity:0;transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){.answer{animation:none}.folders button::after{transition:none}}
+@media(max-width:899px){.folders{grid-template-columns:1fr;row-gap:0}.folders button,.answer{grid-row:auto}.folders button{border-radius:0;border-color:var(--hair);margin-top:-1px;min-height:48px}.answer{grid-template-columns:1fr;gap:.7rem}}
+.more.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 64px;margin-top:18px}.more.two p{max-width:66ch}.answer>div p+p{margin-top:.7rem}#fan-5{margin-top:.7rem}
+@media(max-width:899px){.more.two{grid-template-columns:1fr}}@media(max-width:719px){#p1 .more{order:4}}
+#many{margin:2px 0 14px}
+.folders.four{grid-template-columns:repeat(4,1fr)}@media(max-width:899px){.folders.four{grid-template-columns:1fr}}#p6 details{margin-bottom:.4rem}#bill-say{min-height:4.7em}
+@media(max-width:719px){#p6{display:flex;flex-direction:column;gap:12px}#p6 #bill-v{min-height:3.6em}}
+
+/* A dot's name, and the text that says it aloud. */
+.tag{pointer-events:none}.chart:focus{outline:none}.chart:focus-visible{outline:2px solid var(--blue);outline-offset:4px}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+</style></head><body>
+<header class="top"><div><h1>Will AI keep speeding up, or settle down?</h1>
+<p class="sub">Six economists, five of them at Anthropic, built a model to find out. <br>Here is their paper, one question at a time.</p></div>
+<button id="theme" class="icon" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><span aria-hidden="true">◐</span></button></header>
+<noscript><p>This page is a working model, so it needs JavaScript switched on.</p></noscript>
+<nav role="tablist" aria-label="Six questions" id="tabs"></nav>
+<main>
+<section class="step" id="p1" role="tabpanel" aria-labelledby="t1" tabindex="-1">
+ <div class="tell"><h2>What happened?</h2>
+  <p>Each dot is one of Anthropic’s best AI models. Its height is a score that combines many tests of ability. Unlike a school mark, the score has no fixed top. A few more points can mean a big jump in what AI can do, as on the Richter scale for earthquakes. Five of the newest dots are internal models, so outsiders cannot test them.</p>
+  <p>In late 2024, the best model scored 133. It struggled to count the Rs in “strawberry”. By December 2026 the best scored 186, and Claude was writing more than 90% of the code added to Anthropic’s codebase.</p>
+  <p><strong>Around October 2025 the line bends.</strong> Before that, scores rose by about <button type="button" class="mark points" id="n15" style="--n:15">15 points</button> a year. Since then they have risen by about 32.</p>
+  <p class="note">Click or tap an underlined word to see a drawing.</p>
+  <div class="ask"><label for="guess"><span>Your guess: the score at the end of 2028</span><output id="guess-o" for="guess"></output></label><input id="guess" type="range" min="186" max="400" step="1" value="235">
+  <button type="button" id="reveal">Compare my guess</button></div>
+  <div id="revealed" hidden tabindex="-1"><p id="guess-say"></p></div></div>
+ <figure><figcaption id="cap1"></figcaption><div id="c1" class="chart"></div></figure>
+ <div class="more two"><div>
+  <p>The authors chose to watch for a score of <strong>300</strong>. What would that mean? In the past, every 5 points has roughly doubled the length of the software jobs AI can do with a 50% success rate. Today the best AI, a model from OpenAI, can do about a week of human work. At 300 it would be more than 100,000 years of work. The authors call that number almost meaningless. They mean that AI would plausibly be beyond the best human experts. They also compare it with the past: 300 is at least as far above AI in 2026 as that AI is above GPT-2, a 2019 model that could barely string a few sentences together.</p></div>
+  <div><p><strong>Will AI get there by the end of 2028?</strong> Nobody knows. So the authors worked out many possible futures. You can lay them over the chart above.</p>
+  <button type="button" id="many" aria-expanded="false" aria-controls="many-say">Show me the many futures</button>
+  <div id="many-say" hidden>
+   <p><strong>Each line is one possible future.</strong> The authors pick a set of guesses, such as how much AI helps with the work of making better AI. Then they work out where AI’s score would go. They change the guesses and do it again, 216 times. We drew the lines with their equations.</p>
+   <p>Red lines pass 300 by the end of 2028, and blue lines do not. <span id="many-you"></span></p>
+   <p>In 69% of the 216 futures, AI passes 300 by then. That is not the chance of it happening, because nobody knows which guesses are right. It also assumes that labs go on adding chips and people as fast as now, and that nobody slows AI on purpose. And it leaves out two things that could mean a slower future: some tasks may stay hard for AI (step 4), and AI may have sped up just once (step 3).</p>
+   <p>The scores are uncertain too. If the bend in October 2025 was smaller than it looks, the 69% falls to 39%. If it was bigger, it rises to 96%. The true range may be wider still.</p></div></div></div>
+</section>
+<section class="step" id="p2" role="tabpanel" aria-labelledby="t2" tabindex="-1" hidden>
+ <div class="tell"><h2>Can AI speed itself up?</h2>
+  <p><strong>The first force is a loop.</strong> Better AI helps researchers build better AI, which helps them again. If AI ever did this without people, building its own successors, that would be <strong>recursive self-improvement</strong>. The loop can speed things up well before then.</p>
+  <div class="loop" id="loop2"></div>
+  <p><strong>The second force pushes the other way.</strong> People find the easy ideas first, so each new idea is harder to find than the last.</p>
+  <p>Suppose labs add chips and people once, enough to lift AI’s test score by <button type="button" class="mark points" id="n10" style="--n:10">10 points</button>. Those points make AI better at research, which brings more points. That is one round of the loop.</p>
+  <p>This rests on an assumption. Nobody can measure directly how much AI helps research. So the authors assume that test scores and help with research <button type="button" class="mark pair" id="pair">rise together</button>.</p>
+  <p>Set the two forces and see how far it goes.</p>
+  <div class="dial"><label for="help"><span>How much better AI helps research</span></label><input id="help" type="range" min="3" max="12" step="0.5"><p class="ends"><span>a little</span><span>a lot</span></p></div>
+  <div class="dial"><label for="hard"><span>How fast new ideas get harder to find</span></label><input id="hard" type="range" min="3" max="12" step="0.5"><p class="ends"><span>slowly</span><span>fast</span></p></div>
+  <p id="chain-say"></p>
+  <details><summary>If ideas get harder every round, why is this number always the same?</summary><p>The number already includes it. Each new point speeds up research by some percentage, and makes ideas harder to find by another. Divide the first by the second and you get this number. Here we hold both percentages still, so every round is multiplied by the same number. Step 4 lets AI’s help grow.</p><p>The rounds are our way of drawing the loop. In the authors’ model the loop turns all the time, so a round has no length in months.</p></details>
+  <details><summary>How does this compare with an epidemic?</summary><p>It works like the R number. If each sick person infects more than one other, the disease spreads. If each infects fewer than one, it dies out. Here, R is the number of new points that each point of progress leads to. The authors call it the feedback ratio.</p></details>
+  <p class="third"><strong>The third force is chips and people.</strong> Labs add more every year, so new bursts keep coming, on top of the old ones. Even when each one dies out, AI keeps improving. Step 3 puts all three forces into one curve.</p></div>
+ <figure><figcaption id="cap2"></figcaption><div id="c2" class="chart"></div><p class="verdict2" id="chain-v" aria-live="polite"></p></figure>
+</section>
+<section class="step" id="p3" role="tabpanel" aria-labelledby="t3" tabindex="-1" hidden>
+ <div class="tell"><h2>Is that happening now?</h2>
+  <p>Step 1 showed that AI has <button type="button" class="mark bend" id="bend">sped up</button>, from about 15 points a year to about 32. What caused it?</p>
+  <p>Step 2 gave us three forces. Chips and people push AI forward. AI’s own help pushes too. Harder ideas hold it back.</p>
+  <p>METR, an outside tester, found that the speed-up did not come from faster growth in the computing used to train Anthropic’s models. The authors accept this. They assume that computing power grew about five times every year, and that research staff doubled. Steady growth like that can still speed AI up, because each year’s labs are far bigger than the last. AI’s own help adds to the push. AI speeds up for as long as the two together outrun harder ideas.</p>
+  <p>We can see the speed-up. We cannot see how much each force had to do with it. So take a guess, and see what it would mean.</p>
+  <div class="ask"><label for="world"><span>Which do you think is ahead: harder ideas, or AI’s help?</span></label><input id="world" type="range" min="0" max="1" step="0.005"><p class="ends three"><span>harder ideas</span><span id="tie">a tie</span><span>AI’s help</span></p></div>
+  <p id="world-say"></p>
+  <div id="bar"></div>
+  <p class="note">Slide it all the way across. The curve stays close to the dots every time. The two thin lines mark the ends of the slider: one past, two futures. So past scores cannot tell us which guess is right.</p>
+  <p class="note">At the right-hand end, AI’s help is not strong. It explains most of the speed-up only because new ideas hardly get harder to find, so little holds it back.</p></div>
+ <figure><p class="verdict2" id="world-v" aria-live="polite"></p><figcaption id="cap3"></figcaption><div id="c3" class="chart"></div>
+ <p class="either"><strong>Either way, AI gets much better.</strong> At one end of the slider it passes 300 in <span id="first"></span>. At the other end it gets there in <span id="last"></span>. A runaway means the pace never stops rising. “No runaway” means it does stop, but the scores keep climbing.</p>
+ <p class="either"><strong>The dashed line is a simpler story.</strong> AI sped up once, in October 2025, and will not speed up again. It fits the dots slightly better than any of these curves.</p></figure>
+ <div class="more">
+ <div class="folders four">
+  <button type="button" id="q10" aria-expanded="false" aria-controls="a10">Can a score really go vertical?</button>
+  <div class="answer" id="a10" role="region" aria-labelledby="q10" hidden><p>No. That is only where the equation breaks down. The authors take it to mean AI that is vastly more able than any genius.</p><p>They add that something may get in the way first, such as a physical limit on computing.</p></div>
+  <button type="button" id="q11" aria-expanded="false" aria-controls="a11">Did AI speed up just once?</button>
+  <div class="answer" id="a11" role="region" aria-labelledby="q11" hidden><p>Perhaps. Then AI would go on at its recent pace and reach 300 in June 2030. That is the dashed line.</p><p>The authors mention this, but they read the bend in October 2025 as part of a longer speed-up. The scores alone cannot settle it. The paper does not say what might have happened that month.</p></div>
+  <button type="button" id="q12" aria-expanded="false" aria-controls="a12">What would a runaway here need?</button>
+  <div class="answer" id="a12" role="region" aria-labelledby="q12" hidden><p>Two things. Adding chips and people must do less to speed up research than on the left of the slider. And new ideas must get harder to find only slowly. The further right you slide, the more extreme both become.</p><p>At the far right, doubling the chips and people speeds up research by only about 9%, and new ideas hardly get harder to find.</p></div>
+  <button type="button" id="q13" aria-expanded="false" aria-controls="a13">What would help us find out?</button>
+  <div class="answer" id="a13" role="region" aria-labelledby="q13" hidden><p>The authors ask for better measurements. Four things matter most in their model: how much adding chips and people speeds up research, how much of the research chips do, how fast AI gets better at the hardest tasks, and how fast ideas get harder to find.</p><p>The bills may hold a clue too. Anthropic’s research spending nearly doubled in four and a half months in 2025, which <a href="https://lfe.econforeverybody.com/experiments/spending-puzzle/">another of our pages</a> looks at. The paper does not use those figures.</p></div>
+ </div></div>
+</section>
+<section class="step" id="p4" role="tabpanel" aria-labelledby="t4" tabindex="-1" hidden>
+ <div class="tell"><h2>What if AI takes over the research?</h2>
+  <p>The curves in step 3 rest on something we did not mention. They assume that <button type="button" class="mark part" id="part">AI’s part</button> in the research stays the same size. But as AI gets better, labs may hand it more of the work.</p>
+  <p>Remember the loop: better AI helps with research, and research makes better AI. When AI does more of the research, the loop gets stronger.</p>
+  <div class="loop" id="loop4"></div>
+  <fieldset class="seg" id="grows"><legend>AI’s part in the research</legend><div><button type="button" data-v="">stays the same</button><button type="button" data-v="1">keeps growing</button></div></fieldset>
+  <div id="hardpart" hidden>
+  <p>But AI may not get good at everything. It is easy to check whether a piece of code works. It is hard to say which idea is worth trying.</p>
+  <p>Research needs both. So the hard tasks can <button type="button" class="mark hold-up" id="holdup">hold everything up</button>. Even so, progress can surge at first. AI races through the easy work, and people move to the hard parts. Then the hard parts set the pace.</p>
+  <div class="ask"><label for="tough"><span>How much better does AI get at the hard tasks?</span></label><input id="tough" type="range" min="0" max="1" step="0.05"><p class="ends"><span>no better</span><span>as much as at the rest</span></p><p class="echo" id="echo4" aria-hidden="true"></p></div></div></div>
+ <figure><p class="verdict2" id="take-v" aria-live="polite"></p><figcaption id="cap4"></figcaption><div id="c4" class="chart"></div>
+ <p class="either" id="take-say"></p></figure>
+ <div class="more" id="more4" hidden><p><strong>How hard are the hard tasks?</strong> Nobody knows. The authors say that any figure is “speculative”. That matters. At one end of the slider AI runs away, and at the other it slows down.</p>
+ <p><strong>What if the other guesses are wrong?</strong> The authors worked out 216 possible futures. Each line here is one of them: one set of guesses, such as how much AI helps research, and where it leads. In half of them, AI’s part stays the same, and 44% pass 300 by the end of 2028. In the other half its part grows, and 94% do. In 82% of that second half the pace runs away. Another 11% or so pass 300 without a runaway. Put together, 69% of the 216 pass. The authors find it plausible that AI’s part will grow.</p>
+ <div class="fans"><div><p><strong>AI’s part stays the same</strong></p><div id="fan-same"></div></div><div><p><strong>AI’s part grows</strong></p><div id="fan-grows"></div></div></div>
+ <p><strong>None of the 216 has hard tasks in it.</strong> In all of them, AI gets better at everything at the same rate. The authors try hard tasks separately, in three examples. One of the three passes 300 by the end of 2028.</p>
+ <details><summary>Two details</summary><p>This step starts with harder ideas a little ahead of AI’s help. The authors use the same setting in several of their charts.</p><p>We start the hard tasks at a tenth of research spending. The authors do the same in one example. There, AI improves half as fast at the hard tasks, and the score at the end of 2028 is 290. If the hard tasks start at a fiftieth of spending, it is 335. In their third example, the hard tasks are also the last ones that AI takes over, and it is 260. The recent pace would give 254.</p></details></div>
+</section>
+<section class="step" id="p5" role="tabpanel" aria-labelledby="t5" tabindex="-1" hidden>
+ <div class="tell"><h2>Could we slow it down?</h2>
+  <p>Suppose the labs agreed to slow down from January 2027. The authors try three brakes, and you can try two of them here. The third, cutting chips and people year after year, is in “Can a runaway be stopped?” below.</p>
+  <p>Labs could stop adding chips and people. Or they could <button type="button" class="mark lag" id="lag">wait</button> before using each new AI model in their own research.</p>
+  <p>Which brake works better? That depends on where AI is heading. So try each brake twice: once where there is no runaway, and once where there is. These are the two curves from step 4.</p>
+  <div class="layers">
+   <div class="layer"><svg id="pic-future" viewBox="0 0 84 56" aria-hidden="true"></svg><div><fieldset class="seg" id="ahead"><legend>1. Suppose AI is heading for</legend><div><button type="button" data-v="steady">no runaway</button><button type="button" data-v="runaway">a runaway</button></div></fieldset><p id="adds-future"></p></div></div>
+   <div class="layer"><svg id="pic-stop" viewBox="0 0 84 56" aria-hidden="true"></svg><div><label class="tick"><input type="checkbox" id="freeze"><span>2. Stop adding chips and people, for good</span></label><p id="adds-stop"></p></div></div>
+   <div class="layer"><svg id="pic-wait" viewBox="0 0 84 56" aria-hidden="true"></svg><div class="waits"><label for="wait"><span>3. Wait before using a new model</span><output id="wait-o" for="wait"></output></label><input id="wait" type="range" min="0" max="12" step="1"><p id="adds-wait"></p></div></div>
+  </div></div>
+ <figure><p class="verdict2" id="brake-v" aria-live="polite"></p><figcaption id="cap5"></figcaption><div id="c5" class="chart"></div>
+ <div id="both" hidden><p><strong>How much later AI passes 300, with each brake on its own</strong></p><div id="bars"></div></div></figure>
+ <div class="more"><p><strong>So which brake should the labs use?</strong> Nobody knows which of these two futures we are in. That is why the authors say the brakes may be useful together. Used together, they buy more time than the two added up. Waiting sets AI back by some points. Once labs stop adding chips and people, AI climbs more slowly, so it takes longer to make up those points. That explanation is ours, from running their model.</p>
+ <p><strong>Is anyone braking now?</strong> Anthropic says it has put off training its next big model by at least six weeks. It also plans to try a 14-day wait before using new models in its research. If every lab did that, 300 would come about two months later, by our sums with the authors’ model. But the authors have in mind labs slowing down together, and this is one lab. The paper does not work out what happens if its rivals carry on.</p>
+ <div class="folders" id="folders">
+  <button type="button" id="q1" aria-expanded="false" aria-controls="a1">Why do the two brakes work so differently?</button>
+  <div class="answer" id="a1" role="region" aria-labelledby="q1" hidden><p>Stopping chips and people takes away the push from outside. In a runaway, AI’s own help does most of the pushing, so that brake does little.</p><p>Waiting weakens AI’s own help, so it slows AI in both futures.</p></div>
+  <button type="button" id="q2" aria-expanded="false" aria-controls="a2">What happened when the authors tried them?</button>
+  <div class="answer" id="a2" role="region" aria-labelledby="q2" hidden><div><p>The authors do not make one forecast. They pick a set of guesses, such as how much AI helps research, and work out where AI’s score would go. That gives one possible future. They did this 216 times, with different guesses each time.</p><p>Here are all 216, with no brakes. Each line is one future. Red lines pass 300 by the end of 2028, and blue lines do not.</p><div id="fan-5"></div></div><div><p>Then they tried both brakes on every one of them. Where there was no runaway, stopping chips and people typically bought more than five years.</p><p>In a runaway, stopping for good bought only about three months. Making each new model wait one month bought the same.</p><p>These are the authors’ middle figures. Our chart above shows just one future of each kind, so its numbers differ. None of the 216 has the hard tasks from step 4, the ones AI is slow to get better at.</p></div></div>
+  <button type="button" id="q3" aria-expanded="false" aria-controls="a3">Why doesn’t AI just stop improving?</button>
+  <div class="answer" id="a3" role="region" aria-labelledby="q3" hidden><p>These brakes stop labs adding more. They do not stop labs working. The chips and people already there go on finding ideas, and the AI already built goes on helping them.</p><p>Once labs stop adding chips and people, two forces from step 2 decide what happens: AI’s own help, and ideas getting harder to find. If harder ideas are ahead, AI still improves, but more and more slowly. If AI’s help is ahead, it improves faster and faster.</p></div>
+  <button type="button" id="q4" aria-expanded="false" aria-controls="a4">Can a runaway be stopped?</button>
+  <div class="answer" id="a4" role="region" aria-labelledby="q4" hidden><p>Neither brake stops one. Stopping chips and people only delays it. Waiting keeps the curve from going vertical, because the next few months’ research uses AI that already exists, so it can only get so far. (This holds as long as ideas get harder to find.) But the pace goes on rising, so it is still a runaway.</p><p>To stop a runaway by cutting, labs would have to go on cutting. One cut slows AI once. Then AI’s own help, which keeps growing, speeds it up again. In one example, they would first halve their chips and people. Then they would cut what is left by 46% every year. If they cut it by 75% every year, AI would all but stop improving, at a score of 246.</p></div>
+  <button type="button" id="q5" aria-expanded="false" aria-controls="a5">What could make all this wrong?</button>
+  <div class="answer" id="a5" role="region" aria-labelledby="q5" hidden><p>The tests may be a poor guide to what AI can do. And the future may not follow the same rules as the past.</p><p>High scores are not the same as results in the world, either. An AI may have many ideas for curing cancer, but people must still test the cures.</p></div>
+ </div>
+ <p><strong>What do the authors think?</strong> If nobody does more to slow AI, they guess there is a better than even chance that, by the end of 2028, it will be far more capable than the best humans at most mental work. They call this a subjective guess.</p>
+ <div class="ask again"><label for="guess2"><span>Your guess now: the score at the end of 2028</span><output id="guess2-o" for="guess2"></output></label><input id="guess2" type="range" min="186" max="400" step="1"><p id="again-say"></p><div id="thennow"></div></div></div>
+</section>
+<section class="step" id="p6" role="tabpanel" aria-labelledby="t6" tabindex="-1">
+ <div class="tell"><h2>What do critics say?</h2>
+  <p>The paper came out on 10 December 2026. We read the first day of replies on X (formerly Twitter) and checked the best ones against the paper.</p>
+  <p><strong>The strongest reply is about money.</strong> <a href="https://x.com/ramez/status/2131233566940127523">Ramez Naam</a>, an author and energy investor, says the paper’s own best fit shows no runaway. AI would just go on at its recent pace, and even that would cost a fortune. By the time AI reaches 300, Anthropic would be spending $15 trillion a year on research. That is over 200 times what it sells now. From July to September 2026 it was selling at a rate of $68 billion a year.</p>
+  <p>The paper does not say what any of its futures would cost. So we did a rough sum of our own. The paper assumes that computing power grows five times every year, and that research staff double. What would that cost one lab?</p>
+  <fieldset class="seg" id="bill"><legend>Suppose AI is heading for</legend><div><button type="button" data-v="runaway">a runaway</button><button type="button" data-v="steady">faster progress, no runaway</button><button type="button" data-v="recent">the recent pace</button></div></fieldset>
+  <p id="bill-say"></p></div>
+ <figure><p class="verdict2" id="bill-v" aria-live="polite"></p><figcaption>What one lab would spend on research each year. The shaded band is our sum. The chart ends when AI passes 300, so its scale changes with each choice.</figcaption><div id="c6" class="chart"></div></figure>
+ <div class="more"><p><strong>So is Naam right?</strong> Naam has found a real gap. The paper assumes that labs keep growing this fast, and does not ask whether they could pay. On our sum, every future here costs more than Anthropic sells in a year now. Sales may grow fast too. The authors say that if sales pay for more chips and people, AI could improve even faster.</p><p>What if the money ran out? Labs would have to stop adding chips and people. In step 5, that put 300 off by years if there was no runaway, but only by months if there was. So the early dates depend on a runaway starting before the money runs out. Past scores cannot tell us whether one has.</p>
+ <details><summary>How we did the sum</summary><p>We start from $38 billion a year. That is Naam’s figure: four times what Anthropic spent on research from July to September 2026. We put three-quarters of it into chips, as in the paper’s main case. Then chips grow five times a year, and staff double. The paper does not say how many chips the recent pace would need, so we assume the same growth there too. Like Naam, we start in November. Starting in mid-August, the middle of those three months, would raise our figures by a third to a half.</p><p>At the top of the band, computing power never gets cheaper. At the bottom, each dollar buys 49% more of it every year, which is <a href="https://epoch.ai/data-insights/chip-performance-per-dollar">the average since 2023</a>. We leave out pay rises.</p><p>The bill could be smaller still. <a href="https://x.com/phl43/status/2131280099123032136">Philippe Lemoine</a> pointed out to Naam that the paper’s simplest case keeps chips at a fixed share of spending. That is step 3, where AI’s part in the research stays the same. If pay stays flat, spending then only doubles each year. By our sum, that makes about $450 billion a year by June 2030. But computing would have to get 2½ times cheaper every year, much faster than it has. Anthropic’s <a href="https://fortune.com/2026/11/02/anthropics-growth-slowed-and-costs-jumped-in-the-third-quarter-updated-ipo-filing-shows/">sales from July to September</a> were $17 billion, or about $68 billion a year.</p><p>Naam’s sum works differently, and we could not check all of it. The post does not give the full working, and the chart credits ChatGPT’s help. Naam’s own chart shows a wide range too: the middle half of the results runs from about $2 trillion to over $20 trillion.</p></details>
+ <div class="folders four">
+  <button type="button" id="q6" aria-expanded="false" aria-controls="a6">Did the paper ignore its own best fit?</button>
+  <div class="answer" id="a6" role="region" aria-labelledby="q6" hidden><p>The scores fit one sudden bend in October 2025 better than a steady speed-up. <a href="https://x.com/ramez/status/2131307362590060638">Naam</a> says the authors note this and then ignore it.</p><p>“Ignore” is too strong, but the point stands. The paper does say what one bend would mean: 254 at the end of 2028, and 300 in June 2030. But the authors think AI is still speeding up, and all 216 futures assume it. So the 69% leaves the one-bend story out. Even their best smooth curve does not run away, though only just, and the scores cannot rule a runaway in or out.</p></div>
+  <button type="button" id="q7" aria-expanded="false" aria-controls="a7">Did AI speed up, or did Anthropic catch up?</button>
+  <div class="answer" id="a7" role="region" aria-labelledby="q7" hidden><p><a href="https://ameliakmichael.substack.com/p/is-ai-progress-actually-speeding">Amelia Michael, Ben Garfinkel and Zaheed Kara</a> studied an earlier report on the same scores. Anthropic mostly trailed OpenAI until spring 2026. It can be quicker to catch up than to lead. So its speed-up may not last now that it has caught up. They say there is too little data to tell.</p><p>The paper does not discuss this. It does mention one sign of a wider speed-up. At both Anthropic and OpenAI, AI is getting better at predicting text, and faster than before. The three critics also think Anthropic probably did speed up. They are less sure how much.</p></div>
+  <button type="button" id="q8" aria-expanded="false" aria-controls="a8">Can we trust the score?</button>
+  <div class="answer" id="a8" role="region" aria-labelledby="q8" hidden><p>The score boils many tests down to one number, and there is more than one way to do that. <a href="https://ameliakmichael.substack.com/p/is-ai-progress-actually-speeding">Amelia Michael, Ben Garfinkel and Zaheed Kara</a>, who studied an earlier report on the same scores, tried several. Most still showed a speed-up. One showed none, and it fitted the test results nearly as well. The three doubt that version, because it would mean OpenAI had slowed down sharply.</p><p><a href="https://x.com/billyisapilgrim/status/2131276137041191152">Another reader, Myles,</a> adds that labs may train AI on tasks much like the ones in the tests, partly because good scores help them make money. Then scores would rise faster than real ability. Myles does not say the speed-up is false.</p><p>The authors give their own reasons for care. The tests were not picked at random. AI may improve faster at things that are easy to check, such as maths and code. And their way of turning tests into one score may be wrong.</p></div>
+  <button type="button" id="q9" aria-expanded="false" aria-controls="a9">Would the recent pace be slow?</button>
+  <div class="answer" id="a9" role="region" aria-labelledby="q9" hidden><p>No. The economist <a href="https://x.com/Afinetheorem/status/2131267081588937050">Kevin Bryan</a> agreed with Naam, but added that this pace, kept up until 2030, would still make AI astonishingly capable.</p><p>Step 1 shows why. Every 5 points has roughly doubled the length of the jobs AI can do. At 32 points a year, the jobs would get more than 80 times longer every year.</p></div>
+ </div>
+ <p>Most of these are first-day replies, and better ones may follow. Naam also says that other recent data did point towards a speed-up. When we looked on 11 December, we found no full published rebuttal, and no answer to Naam from the authors.</p></div>
+</section>
+<p class="next"><button type="button" id="next"></button></p>
+<p id="dot-said" class="unseen" aria-live="polite"></p>
+</main>
+<footer><p>This page explains C. Jones, Hermle, B. Jones, Korinek, Tonetti and McCrory, <a href="https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf">Recursive Self-Improvement and the Pace of AI Progress</a>, Anthropic Institute Working Paper 2026-04, 10 December 2026. Five of the six authors work at Anthropic, whose models these are. They have not seen this page.</p>
+<p>Want every dial and the equations? Open the <a href="full-model.html">full model</a>. We read the scores off Figure 1 of the paper, since it prints no table. METR’s November report used older scores, and found 29 points a year and a pace 1.9 times as fast. This paper’s figures are 32 and 2.1. Each model is dated by its release inside Anthropic. Ashish Kulkarni asked the questions; Claude, which Anthropic makes, wrote the code and drafted the words. This is a first version and may have mistakes.</p></footer>
+<script>/* Read off the vector shapes in Figure 1 (p. 2) of Jones et al., Anthropic Institute Working Paper 2026-04.
+   Hollow points (below the frontier) are left out, as in the paper. */
+(function(r,f){if(typeof module==='object'&&module.exports)module.exports=f();else r.PACE_DATA=f();})(typeof globalThis!=='undefined'?globalThis:this,function(){return [
+ {
+  "name": "Claude 3 Opus",
+  "date": "2024-02-29",
+  "score": 124.16
+ },
+ {
+  "name": "Claude 3.5 Sonnet",
+  "date": "2024-06-16",
+  "score": 130.0
+ },
+ {
+  "name": "Claude 3.5 Sonnet (new)",
+  "date": "2024-10-10",
+  "score": 132.94
+ },
+ {
+  "name": "Claude 3.7 Sonnet",
+  "date": "2025-02-19",
+  "score": 140.47
+ },
+ {
+  "name": "Claude Opus 4",
+  "date": "2025-05-19",
+  "score": 143.49
+ },
+ {
+  "name": "Claude Sonnet 4.5",
+  "date": "2025-09-22",
+  "score": 147.97
+ },
+ {
+  "name": "Claude Opus 4.5",
+  "date": "2025-11-19",
+  "score": 151.75
+ },
+ {
+  "name": "Claude Opus 4.6",
+  "date": "2026-01-24",
+  "score": 157.63
+ },
+ {
+  "name": "Mythos Preview, early snapshot",
+  "date": "2026-02-24",
+  "score": 163.97
+ },
+ {
+  "name": "Claude Mythos Preview",
+  "date": "2026-04-01",
+  "score": 167.95
+ },
+ {
+  "name": "Claude Mythos 5",
+  "date": "2026-06-01",
+  "score": 169.91
+ },
+ {
+  "name": "Model 2, early",
+  "date": "2026-07-10",
+  "score": 172.05
+ },
+ {
+  "name": "Model 2",
+  "date": "2026-08-07",
+  "score": 175.75
+ },
+ {
+  "name": "Claude Opus 5.5",
+  "date": "2026-09-09",
+  "score": 177.37
+ },
+ {
+  "name": "Claude Mythos 5.2",
+  "date": "2026-09-22",
+  "score": 179.44
+ },
+ {
+  "name": "Model 4",
+  "date": "2026-09-25",
+  "score": 181.81
+ },
+ {
+  "name": "Model 6",
+  "date": "2026-11-06",
+  "score": 183.59
+ },
+ {
+  "name": "Model 7",
+  "date": "2026-11-10",
+  "score": 186.32
+ }
+];});
+
+/* The model of Section 2 fitted as in Section 3 of Jones et al. (2026).
+   g is the pace (index points a year).  d ln g / dt = a + b·g,  a = lambda × input growth.
+   Time t is in years since 1 January 2024. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./data.js'));else root.PACE=factory(root.PACE_DATA);})(typeof globalThis!=='undefined'?globalThis:this,function(data){
+'use strict';
+const YEAR=31557600000,ORIGIN=Date.UTC(2024,0,1);
+const toT=ms=>(ms-ORIGIN)/YEAR,toDate=t=>Number.isFinite(t)&&Math.abs(t)<2e5?new Date(ORIGIN+t*YEAR):null;
+const T=data.map(d=>toT(Date.parse(d.date+'T00:00:00Z'))),Y=data.map(d=>d.score),N=T.length,T0=T[0],TN=T[N-1];
+const POLICY=toT(Date.UTC(2027,0,1)),TINY=1e-9;
+const mean=v=>v.reduce((s,x)=>s+x,0)/v.length;
+
+/* Closed form. Starting from pace g0: how far the index has risen, and the pace, after time x. */
+const E=(a,x)=>Math.abs(a)<TINY?x:Math.expm1(a*x)/a;
+function rise(a,b,g0,x){const e=E(a,x);if(Math.abs(b)<TINY)return g0*e;const z=-b*g0*e;return z<=-1?Infinity:-Math.log1p(z)/b;}
+function paceAt(a,b,g0,x){const z=1-b*g0*E(a,x);return z<=0?Infinity:g0*Math.exp(a*x)/z;}
+function blowUp(a,b,g0){if(b<=TINY)return Infinity;const e=1/(b*g0);return Math.abs(a)<TINY?e:(1+a*e<=0?Infinity:Math.log1p(a*e)/a);}
+
+/* Least squares on the 18 scores. The level is solved exactly; the rest by damped Gauss–Newton. */
+function residuals(a,b,g0){const r=T.map(t=>rise(a,b,g0,t-T0));if(g0<=0||r.some(v=>!Number.isFinite(v)))return null;const level=mean(Y.map((y,i)=>y-r[i]));return {level,e:r.map((v,i)=>v+level-Y[i])};}
+const sse=r=>r?r.e.reduce((s,x)=>s+x*x,0):Infinity;
+function solve(A,v){const n=v.length,m=A.map((r,i)=>[...r,v[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(m[k][i])>Math.abs(m[p][i]))p=k;[m[i],m[p]]=[m[p],m[i]];for(let k=0;k<n;k++)if(k!==i){const f=m[k][i]/m[i][i];for(let j=i;j<=n;j++)m[k][j]-=f*m[i][j];}}return m.map((r,i)=>r[n]/r[i]);}
+function minimise(fn,start){let p=start.slice(),r=fn(p),cost=sse(r),damp=1e-3;const h=p.map(x=>Math.max(1e-6,Math.abs(x)*1e-5));
+ for(let k=0;k<200;k++){const J=p.map((_,j)=>{const q=p.slice(),s=p.slice();q[j]+=h[j];s[j]-=h[j];const u=fn(q),w=fn(s);return u&&w?u.e.map((x,i)=>(x-w.e[i])/(2*h[j])):r.e.map(()=>0);});
+  const JJ=J.map(x=>J.map(y=>x.reduce((s,v,i)=>s+v*y[i],0))),g=J.map(x=>-x.reduce((s,v,i)=>s+v*r.e[i],0));
+  let moved=false;for(let tries=0;tries<25;tries++){const d=solve(JJ.map((row,i)=>row.map((v,j)=>i===j?v*(1+damp)+1e-15:v)),g),q=p.map((x,i)=>x+d[i]),u=fn(q),c=sse(u);if(c<cost){const gain=cost-c;p=q;r=u;cost=c;damp=Math.max(damp/5,1e-12);moved=gain>1e-13;break;}damp*=4;}
+  if(!moved)break;}
+ return {p,level:r.level,rmse:Math.sqrt(cost/N),miss:mean(r.e.map(Math.abs))};}
+const fitGiven=a=>{const f=minimise(([b,g])=>residuals(a,b,g),[0.02-0.04*a,12]);return {a,b:f.p[0],g0:f.p[1],level:f.level,rmse:f.rmse,miss:f.miss};};
+let free,step,steady;
+function fitFree(){if(!free){const f=minimise(([a,b,g])=>residuals(a,b,g),[.5,0,12]);free={a:f.p[0],b:f.p[1],g0:f.p[2],level:f.level,rmse:f.rmse,miss:f.miss};}return free;}
+/* The input growth at which the fitted feedback is exactly zero: the verdict flips here. */
+function tipping(){if(steady===undefined){let lo=.3,hi=.7;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(fitGiven(m).b>0)lo=m;else hi=m;}steady=(lo+hi)/2;}return steady;}
+function fitStep(){if(step)return step;const at=k=>{const X=T.map(t=>[1,t-T0,Math.max(0,t-k)]),A=[0,1,2].map(i=>[0,1,2].map(j=>X.reduce((s,x)=>s+x[i]*x[j],0))),v=[0,1,2].map(i=>X.reduce((s,x,n)=>s+x[i]*Y[n],0)),c=solve(A,v);return {k,c,cost:X.reduce((s,x,n)=>s+(x[0]*c[0]+x[1]*c[1]+x[2]*c[2]-Y[n])**2,0)};};
+ let best=null;for(let k=T[1];k<T[N-2];k+=1/730){const f=at(k);if(!best||f.cost<best.cost)best=f;}
+ const [c0,c1,c2]=best.c;step={before:c1,after:c1+c2,breakDate:toDate(best.k),rmse:Math.sqrt(best.cost/N),index:t=>c0+c1*(t-T0)+c2*Math.max(0,t-best.k)};
+ step.miss=mean(T.map((t,i)=>Math.abs(step.index(t)-Y[i])));step.hits300=toDate(TN+(300-step.index(TN))/step.after);return step;}
+
+const inputGrowth=p=>p.share*Math.log(p.compute)+(1-p.share)*Math.log(p.staff);
+const cache=new Map();
+function fit(a){const k=a.toFixed(6);if(!cache.has(k)){if(cache.size>4000)cache.clear();cache.set(k,fitGiven(a));}return cache.get(k);}
+
+/* beta: how fast ideas get harder to find, implied by the fit. It is a residual, so it moves whenever the assumptions about the past do. */
+const beta=p=>p.lambda*p.share-(p.c||6)*fit(p.lambda*inputGrowth(p)).b;
+/* Fit the past, then run forward. From 1 January 2027 either a policy acts, or p.future replaces the
+   inputs and their returns while beta stays at the value the past implied. The pace does not jump that day. */
+function run(p){
+ const policy=p.policy||'none',a=p.lambda*inputGrowth(p),f=fit(a),{b,g0,level}=f;
+ const past={index:t=>level+rise(a,b,g0,t-T0),pace:t=>paceAt(a,b,g0,t-T0)};
+ const lift=Y[N-1]-past.index(TN);                     // paths run on from the newest score, as in the paper
+ const index0=t=>t<=TN?past.index(t):past.index(t)+lift;
+ const gP=past.pace(POLICY),AP=index0(POLICY);
+ const jump=policy==='double'?2**p.lambda:policy==='halve'?2**-p.lambda:1,q=p.future,a2=q?q.lambda*inputGrowth(q):policy==='freeze'?0:a,b2=q?b+(q.lambda*q.share-p.lambda*p.share)/(p.c||6):b;
+ const acts=(q||policy!=='none')&&Number.isFinite(gP)&&Number.isFinite(AP);
+ const index=t=>!acts||t<=POLICY?index0(t):AP+rise(a2,b2,gP*jump,t-POLICY);
+ const pace=t=>!acts||t<=POLICY?past.pace(t):paceAt(a2,b2,gP*jump,t-POLICY);
+ const explodes=b2>TINY,tInf=!explodes?Infinity:acts?POLICY+blowUp(a2,b2,gP*jump):T0+blowUp(a,b,g0);
+ const ceiling=explodes?Infinity:acts&&a2===0?0:Math.abs(b2)<=TINY?Infinity:-a2/b2;
+ const out={...f,explodes,infinityT:tInf,infinity:toDate(tInf),ceiling,index,pace,fitted:past.index,now:past.pace(TN)};
+ const t300=timeTo(out,300);out.hits300T=t300;out.hits300=toDate(t300);return out;}
+/* When a path first reaches a level. */
+function timeTo(r,level){let lo=T0,hi=Number.isFinite(r.infinityT)?r.infinityT:TN+1;if(!Number.isFinite(r.infinityT)){let k=0;while(r.index(hi)<level){hi=TN+(hi-TN)*2;if(++k>40)return Infinity;}}for(let i=0;i<80;i++){const m=(lo+hi)/2;if(r.index(m)>=level)hi=m;else lo=m;}return hi;}
+/* Where the verdict flips on each dial, holding the others. From 2027 only the push against beta matters. */
+function flip(p){if(p.future){const B=beta(p);return {lambda:B/p.future.share,share:B/p.future.lambda,compute:NaN,staff:NaN};}const s=tipping(),lc=Math.log(p.compute),ls=Math.log(p.staff),need=s/p.lambda;
+ return {lambda:s/inputGrowth(p),share:lc===ls?NaN:(need-ls)/(lc-ls),compute:p.share>0?Math.exp((need-(1-p.share)*ls)/p.share):NaN,staff:p.share<1?Math.exp((need-p.share*lc)/(1-p.share)):NaN};}
+/* Equation (11): the measured acceleration, split into what inputs explain and what is left. */
+function split(p){const total=tipping(),inputs=p.lambda*inputGrowth(p);return {total,inputs,feedback:total-inputs};}
+/* The three forces on the pace: today, or the day after a policy starts. c = index points per log point of ability. */
+function forces(p,c){p={...p,c};const r=run(p),q=p.future,policy=p.policy||'none',pace=!q&&policy==='none'?r.now:r.pace(POLICY+1e-9),a=q?q.lambda*inputGrowth(q):policy==='freeze'?0:r.a;
+ const gQ=pace/c,push=q?q.lambda*q.share:p.lambda*p.share,pull=beta(p);
+ return {inputs:a,better:push*gQ,harder:-pull*gQ,net:a+(push-pull)*gQ,push,pull,ratio:pull>0?push/pull:Infinity,gQ,pace};}
+return {run,beta,fitFree,fitStep,tipping,flip,split,forces,timeTo,inputGrowth,toDate,toT,POLICY,T,Y,T0,TN};
+});
+
+/* Every sentence the page generates about the current settings. Kept apart from the drawing so it can be tested. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./model.js'));else root.WORDS=factory(root.PACE);})(typeof globalThis!=='undefined'?globalThis:this,function(M){
+'use strict';
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const late=d=>!d||d.getUTCFullYear()>=2100,when=d=>MON[d.getUTCMonth()]+' '+d.getUTCFullYear(),short=d=>MON[d.getUTCMonth()].slice(0,3)+' '+d.getUTCFullYear();
+const big=x=>x>1e5?'more than 100,000':Math.round(x).toLocaleString('en-GB'),f2=x=>x.toFixed(2);
+const NAME={freeze:'without the freeze',double:'without the doubling',halve:'without the cut'};
+function gap(years){const m=Math.round(Math.abs(years)*12),dir=years>=0?'later':'sooner';return (m<1?'less than a month':m<24?`${m} month${m===1?'':'s'}`:`${(Math.abs(years)).toFixed(1)} years`)+' '+dir;}
+function verdict(p){
+ const r=M.run(p),pol=p.policy||'none',fut=p.future,plain=pol==='none'&&!fut?r:M.run({...p,policy:'none',future:undefined}),start=pol==='none'&&!fut?r.now:r.pace(M.POLICY+1e-9);let tone,lead,rest;
+ if(r.explodes){tone='run';lead=pol==='none'||pol==='double'?'Runs away.':'Still runs away.';
+  if(late(r.infinity))rest='Infinity comes, but not until after 2100.';
+  else if(pol==='none')rest=`The curve reaches infinity in ${when(r.infinity)}.`;
+  else rest=`Infinity comes in ${when(r.infinity)}, ${gap(r.infinityT-plain.infinityT)} than ${NAME[pol]}.`;}
+ else{tone='hold';const c=big(r.ceiling),s=big(start),edge=r.ceiling>400,move=pol==='double'?'jumps':'drops';lead=edge?'On the edge.':'Levels off.';
+  if(pol==='freeze'||r.ceiling===0){lead='Fades.';rest='AI keeps improving, but by less each year.';}
+  else if(pol!=='none'&&s===c)rest=`The pace ${move} to its ceiling of ${c} points a year.`;
+  else if(start>r.ceiling){if(pol==='none'){lead='Slows down.';rest=`The pace falls towards ${c} points a year.`;}else rest=`The pace ${move} to ${s}, then falls back towards ${c} points a year.`;}
+  else rest=pol==='none'?`The pace climbs to a ceiling of ${c} points a year.`:`The pace ${move} to ${s}, then climbs to a ceiling of ${c} points a year.`;}
+ rest=rest.replace(/\b0 points/,'less than 1 point').replace(/\b1 points/,'1 point');
+ const sub=fut?futureSub(p,r,plain):`${late(r.hits300)?'The index does not pass 300 before 2100.':`The index passes 300 in ${when(r.hits300)}.`} This curve misses the 18 scores by ${f2(r.miss)} points on average.`;
+ return {tone,lead,rest,sub};}
+const passes=r=>late(r.hits300)?'The index does not pass 300 before 2100.':`The index passes 300 in ${when(r.hits300)}.`;
+const changed=p=>['lambda','share','compute','staff'].some(k=>Math.abs(p.future[k]-p[k])>1e-9);
+function futureSub(p,r,plain){if(!changed(p))return passes(r)+' Nothing changes in 2027 yet: move a dial.';
+ const was=plain.explodes?(late(plain.infinity)?'the pace would run away after 2100':`it would reach infinity in ${when(plain.infinity)}`):`the pace would ${plain.now>plain.ceiling?'fall towards':'climb to a ceiling of'} ${big(plain.ceiling)}`;
+ return passes(r)+` Without the change, ${was}.`;}
+const signedBeta=b=>f2(b).replace('-0.00','0.00').replace('-','−');
+function betaNote(p){const b=M.beta(p),v=signedBeta(b),zero=Math.abs(b)<.005;
+ if(p.future)return zero?'β stays at about 0.00, the value that fits the past: ideas get neither harder nor easier to find.':b<0?`β stays at ${v}, the value that fits the past. Below zero, ideas get easier to find.`:`How fast ideas get harder to find (β) stays at ${v}, the value that fits the past.`;
+ return zero?'To fit the past, ideas must be getting neither harder nor easier to find: β is about 0.00.':b<0?`To fit the past, ideas must be getting easier to find: β = ${v}.`:`To fit the past, ideas must be getting harder to find at β = ${v}.`;}
+/* Rounded so that the sum printed on the page adds up. */
+function splitNumbers(p){const s=M.split(p),total=s.total.toFixed(2),inputs=s.inputs.toFixed(2);return {total,inputs,feedback:(total-inputs).toFixed(2).replace('-0.00','0.00')};}
+function splitNote(p){const f=+splitNumbers(p).feedback;
+ if(p.future)return f===0?'Until 2027, inputs explained almost exactly the whole speed-up.':f>0?'Until 2027, inputs explained only part of the speed-up; feedback supplied the rest.':'Until 2027, inputs explained more than the whole speed-up; feedback pulled it back.';
+ return f===0?'Inputs explain almost exactly the whole speed-up, so almost nothing is left for feedback.':f>0?'Inputs explain only part of the speed-up, so feedback has to supply the rest.':'Inputs explain more than the whole speed-up, so feedback has to be pulling it back.';}
+function ratioNote(p,c){const f=M.forces(p,c),a=f.push.toFixed(3),b=f.pull.toFixed(3);
+ if(f.pull<0)return `The pull has turned negative (−${Math.abs(f.pull).toFixed(3)}): at this setting, ideas are getting easier to find.`;
+ if(f.pull<.02&&f.ratio>2)return `The push (${a}) is many times the pull (${b}), so it runs away.`;
+ if(Math.abs(f.ratio-1)<.01)return `Push (${a}) and pull (${b}) almost cancel: this is the tipping point.`;
+ if(f.pull<.05&&f.ratio<=2)return f.ratio>1?`The push (${a}) is larger than the pull (${b}), so it runs away.`:`The push (${a}) is smaller than the pull (${b}), so it levels off.`;
+ return `Push ÷ pull = ${a} ÷ ${b} = ${f.ratio<1.5?f.ratio.toFixed(2):'about '+f.ratio.toFixed(1)}. ${f.ratio>1?'Above 1, so it runs away.':'Below 1, so it levels off.'}`;}
+return {verdict,betaNote,changed,splitNote,splitNumbers,ratioNote,when,short,late,big,f2,gap};
+});
+
+/* Made by make-futures.mjs. Each row is one future: [passes 300 by the end of 2028?, when it reaches 400 (0 if not by 2032), then its score every 0.15 years from 2.95]. */
+(function(r,f){if(typeof module==='object'&&module.exports)module.exports=f();else r.FUTURES=f();})(typeof globalThis!=='undefined'?globalThis:this,function(){return {"t0":2.95,"dt":0.15,"same":[[1,4.28,190,198,206,216,227,241,259,284,324],[1,4.35,190,198,206,215,226,239,256,277,308,364],[1,4.43,190,197,205,215,225,238,253,272,298,336],[1,4.52,190,197,205,214,224,236,250,268,290,320,366],[1,4.61,190,197,205,214,224,235,248,264,283,308,342,396],[1,4.7,190,197,205,213,223,234,246,261,278,299,327,364],[1,4.81,190,197,205,213,222,233,244,258,274,293,315,344,382],[1,4.91,190,197,204,212,222,232,243,256,270,287,307,330,359,396],[1,5.02,190,197,204,212,221,231,241,253,267,282,300,320,343,372],[1,5.14,190,197,204,212,220,230,240,251,264,278,294,312,332,355,382],[1,5.26,190,197,204,211,220,229,239,250,262,275,289,305,322,342,364,389],[1,5.38,190,197,204,211,219,228,238,248,259,272,285,299,315,332,351,372,394],[1,5.51,190,196,203,211,219,227,237,247,257,269,281,294,309,324,341,359,378,398],[1,5.64,190,196,203,211,218,227,236,245,255,266,278,290,303,317,332,348,365,382],[1,5.77,190,196,203,210,218,226,235,244,254,264,275,287,299,312,325,339,354,370,386],[1,5.9,190,196,203,210,218,226,234,243,252,262,273,283,295,307,319,332,346,360,374,389],[1,6.03,190,196,203,210,217,225,233,242,251,260,270,281,291,303,314,326,339,351,365,378,392],[1,6.16,190,196,203,210,217,224,232,241,250,259,268,278,288,299,310,321,332,344,356,369,381,394],[1,6.29,190,196,202,209,216,224,232,240,248,257,266,276,285,295,306,316,327,338,349,361,373,384,396],[0,6.42,190,196,202,209,216,223,231,239,247,256,265,274,283,292,302,312,322,333,343,354,365,376,387,398],[0,6.55,190,196,202,209,216,223,230,238,246,254,263,272,281,290,299,309,318,328,338,348,358,369,379,390],[0,6.67,190,196,202,209,215,223,230,237,245,253,261,270,278,287,296,305,315,324,333,343,353,362,372,382,392],[0,6.79,190,196,202,208,215,222,229,237,244,252,260,268,277,285,294,302,311,320,329,338,347,357,366,375,385,394],[0,6.91,190,196,202,208,215,222,229,236,243,251,259,267,275,283,291,300,308,317,325,334,343,352,361,370,379,388,397],[0,7.02,190,196,202,208,215,221,228,235,243,250,258,265,273,281,289,297,305,314,322,330,339,347,356,364,373,382,390,399],[0,7.13,190,196,202,208,214,221,228,235,242,249,257,264,272,279,287,295,303,311,319,327,335,343,351,360,368,376,385,393],[0,7.23,190,196,202,208,214,221,227,234,241,248,256,263,270,278,285,293,301,308,316,324,332,340,348,356,364,371,379,387,396],[0,7.34,190,195,201,208,214,220,227,234,240,247,255,262,269,276,284,291,298,306,314,321,329,336,344,352,359,367,375,383,390,398],[0,7.43,190,195,201,207,214,220,226,233,240,247,254,261,268,275,282,289,297,304,311,319,326,333,341,348,356,363,371,378,386,393],[0,7.53,190,195,201,207,213,220,226,233,239,246,253,260,267,274,281,288,295,302,309,316,323,331,338,345,352,360,367,374,382,389,396],[0,7.62,190,195,201,207,213,219,226,232,239,245,252,259,265,272,279,286,293,300,307,314,321,328,335,342,349,356,364,371,378,385,392,399],[0,7.71,190,195,201,207,213,219,225,232,238,245,251,258,264,271,278,285,291,298,305,312,319,326,333,340,347,353,360,367,374,381,388,395],[0,7.79,190,195,201,207,213,219,225,231,238,244,250,257,264,270,277,283,290,297,303,310,317,324,330,337,344,351,357,364,371,378,385,391,398],[0,7.87,190,195,201,207,213,219,225,231,237,243,250,256,263,269,276,282,289,295,302,308,315,322,328,335,341,348,355,361,368,375,381,388,395],[0,7.95,190,195,201,207,212,218,224,230,237,243,249,255,262,268,275,281,287,294,300,307,313,320,326,333,339,346,352,359,365,372,378,385,391,398],[0,8.02,190,195,201,206,212,218,224,230,236,242,249,255,261,267,274,280,286,293,299,305,312,318,324,331,337,344,350,356,363,369,376,382,388,395],[1,4.34,190,198,206,215,226,239,256,278,310,368],[1,4.44,190,197,205,215,225,238,253,272,297,334],[1,4.54,190,197,205,214,224,236,250,267,288,316,358],[1,4.66,190,197,205,213,223,234,247,262,281,304,334,378],[1,4.77,190,197,205,213,222,233,245,259,275,295,318,349,391],[1,4.9,190,197,204,213,222,232,243,256,271,287,307,331,361,400],[1,5.03,190,197,204,212,221,231,241,253,267,282,299,319,342,370],[1,5.17,190,197,204,212,220,230,240,251,263,277,292,309,329,351,376],[1,5.32,190,197,204,211,220,229,238,249,260,273,287,302,319,337,357,380],[1,5.47,190,197,203,211,219,228,237,247,258,270,282,296,311,327,344,362,382],[1,5.63,190,196,203,211,218,227,236,245,256,267,278,291,304,318,333,349,366,384],[1,5.78,190,196,203,210,218,226,235,244,254,264,275,286,299,311,325,339,354,369,385],[1,5.94,190,196,203,210,217,225,234,243,252,262,272,283,294,306,318,330,344,357,371,386],[1,6.1,190,196,203,210,217,225,233,241,250,260,269,279,290,301,312,324,336,348,360,373,387],[1,6.25,190,196,203,209,217,224,232,240,249,258,267,276,286,296,307,318,329,340,352,363,375,387,400],[0,6.41,190,196,202,209,216,223,231,239,247,256,265,274,283,293,303,313,323,333,344,355,366,377,388,399],[0,6.56,190,196,202,209,216,223,230,238,246,254,263,272,280,290,299,308,318,328,338,348,358,368,378,389,399],[0,6.7,190,196,202,209,215,222,230,237,245,253,261,269,278,287,295,304,314,323,332,342,351,361,370,380,390,400],[0,6.85,190,196,202,208,215,222,229,236,244,252,259,268,276,284,292,301,310,318,327,336,345,354,363,373,382,391],[0,6.98,190,196,202,208,215,221,228,236,243,250,258,266,274,282,290,298,306,315,323,332,340,349,357,366,375,383,392],[0,7.11,190,196,202,208,214,221,228,235,242,249,257,264,272,280,287,295,303,311,319,327,336,344,352,360,369,377,385,394],[0,7.24,190,196,201,208,214,221,227,234,241,248,255,263,270,278,285,293,300,308,316,324,332,339,347,355,363,371,379,387,395],[0,7.36,190,195,201,207,214,220,227,233,240,247,254,261,269,276,283,291,298,305,313,320,328,336,343,351,358,366,374,381,389,397],[0,7.48,190,195,201,207,213,220,226,233,240,246,253,260,267,274,281,288,296,303,310,317,325,332,339,347,354,362,369,376,384,391,399],[0,7.59,190,195,201,207,213,219,226,232,239,246,252,259,266,273,280,287,294,301,308,315,322,329,336,343,350,357,365,372,379,386,393],[0,7.7,190,195,201,207,213,219,225,232,238,245,251,258,265,271,278,285,292,299,305,312,319,326,333,340,347,354,361,368,375,382,389,396],[0,7.8,190,195,201,207,213,219,225,231,238,244,250,257,263,270,277,283,290,297,303,310,317,323,330,337,344,350,357,364,371,378,384,391,398],[0,7.89,190,195,201,207,213,219,225,231,237,243,250,256,262,269,275,282,288,295,301,308,315,321,328,334,341,347,354,361,367,374,381,387,394],[0,7.98,190,195,201,206,212,218,224,230,236,243,249,255,261,268,274,280,287,293,300,306,312,319,325,332,338,345,351,358,364,371,377,383,390,396],[0,0,190,195,201,206,212,218,224,230,236,242,248,254,260,267,273,279,285,292,298,304,311,317,323,330,336,342,348,355,361,367,374,380,386,393,399],[0,0,190,195,201,206,212,218,224,229,235,241,247,254,260,266,272,278,284,290,296,303,309,315,321,327,334,340,346,352,358,365,371,377,383,389,396],[0,0,190,195,200,206,212,217,223,229,235,241,247,253,259,265,271,277,283,289,295,301,307,313,319,325,332,338,344,350,356,362,368,374,380,386,393],[0,0,190,195,200,206,211,217,223,229,234,240,246,252,258,264,270,276,282,288,294,300,306,312,318,324,330,336,342,348,354,360,366,372,378,384,390],[0,0,190,195,200,206,211,217,223,228,234,240,246,251,257,263,269,275,281,287,293,298,304,310,316,322,328,334,340,346,352,357,363,369,375,381,387],[0,0,190,195,200,206,211,217,222,228,234,239,245,251,257,262,268,274,280,286,291,297,303,309,315,320,326,332,338,344,350,355,361,367,373,379,384],[0,0,189,195,200,206,211,217,222,228,233,239,245,250,256,262,267,273,279,285,290,296,302,307,313,319,325,330,336,342,348,353,359,365,371,376,382],[1,4.39,190,198,206,215,226,239,254,275,303,350],[1,4.5,190,197,205,214,225,237,251,269,292,323,375],[1,4.62,190,197,205,214,224,235,248,264,283,308,341,393],[1,4.74,190,197,205,213,223,233,246,260,276,297,322,355],[1,4.88,190,197,204,213,222,232,243,256,271,288,309,334,365],[1,5.03,190,197,204,212,221,231,241,253,267,282,299,320,343,371],[1,5.18,190,197,204,212,220,229,240,251,263,277,292,309,328,350,375],[1,5.34,190,197,204,211,219,228,238,249,260,273,286,301,317,335,355,377],[1,5.51,190,196,203,211,219,227,237,247,257,269,281,295,309,324,341,359,378,399],[1,5.68,190,196,203,210,218,227,235,245,255,266,277,289,302,316,330,345,361,378,396],[1,5.85,190,196,203,210,218,226,234,243,253,263,274,285,296,309,322,335,349,364,379,394],[1,6.03,190,196,203,210,217,225,233,242,251,260,270,281,292,303,315,327,339,352,365,379,393],[1,6.2,190,196,203,209,217,224,232,241,249,258,268,277,288,298,309,320,331,343,355,367,379,392],[1,6.37,190,196,202,209,216,224,231,239,248,256,265,274,284,294,304,314,324,335,346,357,368,379,391],[0,6.53,190,196,202,209,216,223,231,238,246,255,263,272,281,290,299,309,319,329,339,349,359,369,380,390],[0,6.7,190,196,202,209,215,222,230,237,245,253,261,270,278,287,296,305,314,323,332,342,351,361,371,381,390],[0,6.85,190,196,202,208,215,222,229,236,244,252,259,267,276,284,292,301,310,318,327,336,345,354,363,372,381,391,400],[0,7,190,196,202,208,215,221,228,235,243,250,258,266,273,281,289,298,306,314,322,331,339,348,357,365,374,382,391,400],[0,7.15,190,196,202,208,214,221,228,235,242,249,256,264,271,279,287,295,303,310,318,326,335,343,351,359,367,375,384,392],[0,7.28,190,195,201,208,214,220,227,234,241,248,255,262,270,277,284,292,300,307,315,323,330,338,346,354,362,369,377,385,393],[0,7.41,190,195,201,207,214,220,227,233,240,247,254,261,268,275,282,290,297,304,312,319,327,334,341,349,356,364,372,379,387,394],[0,7.54,190,195,201,207,213,220,226,233,239,246,253,260,266,273,280,287,295,302,309,316,323,330,338,345,352,359,367,374,381,388,396],[0,7.66,190,195,201,207,213,219,226,232,238,245,252,258,265,272,279,285,292,299,306,313,320,327,334,341,348,355,362,369,376,383,390,397],[0,7.77,190,195,201,207,213,219,225,231,238,244,251,257,264,270,277,284,290,297,304,311,317,324,331,338,345,351,358,365,372,379,385,392,399],[0,7.88,190,195,201,207,213,219,225,231,237,243,250,256,263,269,276,282,289,295,302,308,315,321,328,335,341,348,355,361,368,374,381,388,394],[0,7.98,190,195,201,206,212,218,224,230,236,243,249,255,261,268,274,281,287,293,300,306,313,319,325,332,338,345,351,358,364,371,377,384,390,397],[0,0,190,195,201,206,212,218,224,230,236,242,248,254,260,267,273,279,285,292,298,304,311,317,323,329,336,342,348,355,361,367,374,380,386,393,399],[0,0,190,195,201,206,212,218,223,229,235,241,247,253,259,266,272,278,284,290,296,302,309,315,321,327,333,340,346,352,358,364,370,377,383,389,395],[0,0,190,195,200,206,212,217,223,229,235,241,247,253,259,265,271,277,283,289,295,301,307,313,319,325,331,337,343,349,355,361,368,374,380,386,392],[0,0,190,195,200,206,211,217,223,229,234,240,246,252,258,264,270,276,281,287,293,299,305,311,317,323,329,335,341,347,353,359,365,371,377,383,389],[0,0,190,195,200,206,211,217,222,228,234,240,245,251,257,263,269,274,280,286,292,298,304,310,315,321,327,333,339,345,351,356,362,368,374,380,386],[0,0,189,195,200,206,211,217,222,228,233,239,245,251,256,262,268,273,279,285,291,297,302,308,314,320,325,331,337,343,349,354,360,366,372,377,383],[0,0,189,195,200,205,211,216,222,227,233,239,244,250,256,261,267,273,278,284,290,295,301,307,312,318,324,329,335,341,347,352,358,364,369,375,381],[0,0,189,195,200,205,211,216,222,227,233,238,244,249,255,261,266,272,277,283,289,294,300,305,311,317,322,328,334,339,345,350,356,362,367,373,379],[0,0,189,195,200,205,211,216,221,227,232,238,243,249,254,260,265,271,276,282,288,293,299,304,310,315,321,326,332,338,343,349,354,360,365,371,376],[0,0,189,195,200,205,210,216,221,227,232,237,243,248,254,259,265,270,276,281,287,292,298,303,309,314,320,325,331,336,342,347,352,358,363,369,374]],"grows":[[1,3.66,191,199,210,226,253],[1,3.56,191,200,212,232,310],[1,3.48,191,201,214,241],[1,3.42,191,201,217,264],[1,3.37,191,202,220],[1,3.33,192,203,225],[1,3.29,192,204,232],[1,3.26,192,205,246],[1,3.24,192,206],[1,3.22,192,207],[1,3.19,192,209],[1,3.18,193,210],[1,3.89,191,198,208,219,235,259,315],[1,3.85,191,198,208,220,236,263,384],[1,3.82,191,199,208,220,237,267],[1,3.78,191,199,208,221,239,273],[1,3.76,191,199,208,221,240,281],[1,3.73,191,199,209,222,242,292],[1,3.71,191,199,209,222,243,315],[1,3.69,191,199,209,223,245],[1,3.67,191,199,209,223,246],[1,3.66,191,199,209,224,248],[1,3.64,191,199,209,224,250],[1,3.63,191,199,210,224,252],[1,4.03,190,198,207,218,231,249,277,350],[1,4.04,190,198,207,217,230,248,274,335],[1,4.06,190,198,207,217,229,246,271,324],[1,4.07,190,198,206,216,229,245,268,315],[1,4.08,190,198,206,216,228,244,266,309],[1,4.09,190,198,206,216,228,243,264,304],[1,4.1,190,198,206,215,227,242,263,300],[1,4.11,190,197,206,215,227,241,261,296],[1,4.12,190,197,206,215,226,240,260,293],[1,4.12,190,197,205,215,226,240,259,290],[1,4.13,190,197,205,214,225,239,258,288],[1,4.13,190,197,205,214,225,239,257,286],[1,3.86,191,199,209,221,238,267,374],[1,3.8,191,199,209,222,242,279],[1,3.75,191,199,210,224,246,298],[1,3.71,191,199,210,226,250,349],[1,3.67,191,200,211,227,256],[1,3.64,191,200,212,229,262],[1,3.61,191,200,212,231,271],[1,3.59,191,200,213,232,283],[1,3.57,191,201,214,234,304],[1,3.55,191,201,214,236],[1,3.53,191,201,215,238],[1,3.51,191,201,215,240],[1,4.07,190,198,207,217,231,248,274,324],[1,4.11,190,198,207,217,230,246,269,310],[1,4.15,190,198,206,216,229,244,266,300,394],[1,4.19,190,198,206,216,228,243,263,292,356],[1,4.23,190,198,206,216,227,241,260,287,336],[1,4.26,190,198,206,215,227,240,258,283,324],[1,4.3,190,197,206,215,226,239,256,279,315],[1,4.33,190,197,205,215,225,238,255,276,308,374],[1,4.36,190,197,205,214,225,238,253,274,303,357],[1,4.39,190,197,205,214,224,237,252,271,299,345],[1,4.41,190,197,205,214,224,236,251,270,295,336],[1,4.44,190,197,205,214,224,236,250,268,292,330],[1,4.18,190,198,206,216,228,243,264,295,362],[1,4.3,190,198,206,215,227,240,257,281,317],[1,4.41,190,197,205,214,225,237,252,272,298,339],[1,4.53,190,197,205,214,224,235,249,265,286,315,360],[1,4.64,190,197,205,213,223,233,246,261,278,301,332,379],[1,4.76,190,197,204,212,222,232,243,257,273,292,316,348,396],[1,4.87,190,197,204,212,221,230,241,254,268,285,305,330,364],[1,4.97,190,197,204,211,220,229,240,251,264,280,297,319,345,379],[1,5.07,190,196,203,211,219,228,238,249,262,276,292,310,332,359,394],[1,5.17,190,196,203,211,219,227,237,247,259,272,287,304,323,346,374],[1,5.25,190,196,203,210,218,227,236,246,257,269,283,299,316,337,360,388],[1,5.33,190,196,203,210,218,226,235,245,255,267,280,294,311,329,350,375],[1,4.15,190,198,207,217,229,246,268,303,394],[1,4.25,190,198,206,216,228,243,262,289,335],[1,4.35,190,198,206,216,227,240,257,280,312,368],[1,4.45,190,198,206,215,226,239,254,273,299,336,398],[1,4.56,190,197,205,214,225,237,251,269,290,318,358],[1,4.67,190,197,205,214,224,236,249,265,284,307,337,377],[1,4.78,190,197,205,214,223,234,247,262,279,299,324,354,392],[1,4.88,190,197,205,213,223,233,245,259,275,293,314,339,369],[1,4.99,190,197,205,213,222,232,244,257,272,288,307,329,354,382],[1,5.09,190,197,204,212,222,232,243,255,269,284,302,321,343,367,393],[1,5.18,190,197,204,212,221,231,242,253,267,281,297,315,335,356,379],[1,5.27,190,197,204,212,221,230,241,252,265,279,294,310,328,347,368,390],[1,4.3,190,198,206,216,227,241,258,282,319],[1,4.5,190,197,205,214,225,237,251,269,292,324,375],[1,4.72,190,197,205,213,223,234,246,260,278,299,325,361],[1,4.95,190,197,204,212,221,231,242,255,269,285,304,326,353,387],[1,5.19,190,197,204,211,220,229,239,250,263,276,291,308,327,349,373],[1,5.43,190,196,203,211,219,227,237,247,258,270,283,297,312,329,347,366,387],[1,5.66,190,196,203,210,218,226,235,244,254,265,276,289,302,316,330,346,362,380,398],[1,5.88,190,196,203,210,217,225,233,242,251,261,272,283,294,306,319,333,347,361,376,392],[1,6.07,190,196,202,209,216,224,232,240,249,258,268,278,289,300,311,323,335,348,361,375,388],[1,6.25,190,196,202,209,216,223,231,239,247,256,265,274,284,294,305,316,327,339,350,362,375,387,400],[0,6.41,190,196,202,208,215,222,230,237,245,254,262,271,281,290,300,310,321,331,342,353,364,376,387,399],[0,6.55,190,196,202,208,215,222,229,236,244,252,260,269,278,287,296,306,315,325,336,346,356,367,378,389,400],[1,4.36,190,198,206,215,226,239,255,276,307,359],[1,4.62,190,197,205,214,223,235,248,264,283,307,341,392],[1,4.9,190,197,204,212,221,231,243,255,270,287,307,331,360,399],[1,5.21,190,197,204,211,220,229,239,250,262,275,290,306,325,346,370,397],[1,5.53,190,196,203,211,218,227,236,246,256,267,280,293,307,322,338,356,375,395],[1,5.84,190,196,203,210,217,225,234,242,252,262,272,283,295,307,320,334,348,363,379,395],[1,6.13,190,196,202,209,216,224,232,240,248,258,267,277,287,298,309,320,332,344,357,370,383,397],[0,6.4,190,196,202,209,215,223,230,238,246,254,263,272,281,291,300,311,321,332,342,354,365,377,388],[0,6.63,190,196,202,208,215,222,229,236,244,251,260,268,276,285,294,303,313,322,332,342,352,363,373,384,394],[0,6.84,190,195,201,208,214,221,227,235,242,249,257,265,273,281,289,298,307,315,324,334,343,352,362,371,381,391],[0,7.02,190,195,201,207,213,220,227,233,240,247,255,262,270,278,286,294,302,310,319,327,336,344,353,362,371,380,390,399],[0,7.18,190,195,201,207,213,219,226,232,239,246,253,260,267,275,282,290,298,306,314,322,330,338,347,355,364,372,381,390,398]]}});
+
+/* Sections 4 to 6 of Jones et al. (2026): compute's share of research can rise, some tasks can lag, labs can
+   freeze, cut or wait. x = log ability since 21 April 2026 (index points / c). The pace is
+     g = g* · R^lambda · exp(-beta·x),
+   and R, the research input, is worked out from ability, compute and staff on each date (equations 2, 4, 25 to 31). */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./model.js'));else root.LONG=factory(root.PACE);})(typeof globalThis!=='undefined'?globalThis:this,function(M){
+'use strict';
+const {T,Y,T0,TN,toT,toDate,POLICY}=M,BASE=toT(Date.UTC(2026,3,21)),GK=Math.log(5),GL=Math.log(2),SIGMA=1.1,TASK=.5;
+/* Compute and staff on a date, in logs since April 2026, under each way of slowing down. */
+function inputs(t,p){const u=Math.min(t,POLICY)-BASE;let k=GK*u,l=GL*u;if(t>POLICY){const v=t-POLICY,w=p.policy;
+ if(w==='freeze'){}else if(w==='cut'||w==='shrink'){const d=Math.LN2-(w==='shrink'?v*Math.log(1-p.decline):0);k-=d;l-=d}else{k+=GK*v;l+=GL*v}}return [k,l];}
+/* Log research input. No slow tasks: one CES (or Cobb–Douglas when the share is held still). */
+function research(x,k,l,p){const s=p.share;if(!p.rising)return s*(x+k)+(1-s)*l;
+ if(!p.slow){const r=1-1/(p.sigma||SIGMA),a=r*(x+k)+Math.log(s),b=r*l+Math.log(1-s),m=Math.max(a,b);return (m+Math.log(Math.exp(a-m)+Math.exp(b-m)))/r;}
+ /* Two groups of tasks. Find the relative price of compute that clears the market, then R = spending / unit cost. */
+ const e=SIGMA-1,h=1-TASK,pi=p.slow,th=[p.theta,(1-pi*p.theta)/(1-pi)],K0=Math.log(s/(1-s))*SIGMA/e,kl=k+K0-l;
+ const at=z=>{/* z = ln(r/w) */const c=th.map(v=>{const y=e*(v*x-z),m=Math.max(0,y);return {share:1/(1+Math.exp(-y)),lp:-(m+Math.log(Math.exp(y-m)+Math.exp(-m)))/e}}),
+   w=[pi,1-pi].map((q,j)=>Math.log(q)+h*c[j].lp),m=Math.max(...w),sum=m+Math.log(w.reduce((a,v)=>a+Math.exp(v-m),0)),sk=w.reduce((a,v,j)=>a+Math.exp(v-sum)*c[j].share,0),sl=w.reduce((a,v,j)=>a+Math.exp(v-sum)*(1-c[j].share),0);return {gap:Math.log(sk/sl)-z-kl,lp:sum/h};};
+ let lo=-400,hi=400;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(at(m).gap>0)lo=m;else hi=m;}const z=(lo+hi)/2,m=Math.max(z+kl,0);return m+Math.log(Math.exp(z+kl-m)+Math.exp(-m))+l-at(z).lp;}
+let zeroCache=new Map();const zero=p=>{if(!p.slow||!p.rising)return 0;const k=[p.share,p.slow,p.theta].join();if(!zeroCache.has(k))zeroCache.set(k,research(0,0,0,p));return zeroCache.get(k);};
+const speed=(x,used,t,p,f)=>{const [k,l]=inputs(t,p);return Math.exp(Math.min(60,f.lg+p.lambda*(research(used,k,l,p)-zero(p))-f.beta*x))/p.c;};
+function rk(x,t,h,p,f){const a=speed(x,x,t,p,f),b=speed(x+h*a/2,x+h*a/2,t+h/2,p,f),c=speed(x+h*b/2,x+h*b/2,t+h/2,p,f),d=speed(x+h*c,x+h*c,t+h,p,f);return x+h*(a+2*b+2*c+d)/6;}
+/* Fit the past: pace on 21 April 2026, beta and the level, by least squares on the 18 scores. */
+const fits=new Map(),PAST={policy:'none'};
+function past(p,f){const out=new Array(T.length);let x=0,t=BASE;for(let i=T.length-1;i>=0;i--)if(T[i]<BASE){const n=Math.max(1,Math.ceil((t-T[i])/.05)),h=(T[i]-t)/n;for(let j=0;j<n;j++){x=rk(x,t,h,p,f);t+=h}out[i]=x}
+ x=0;t=BASE;for(let i=0;i<T.length;i++)if(T[i]>=BASE){const n=Math.max(1,Math.ceil((T[i]-t)/.02)),h=(T[i]-t)/n;for(let j=0;j<n;j++){x=rk(x,t,h,p,f);t+=h}out[i]=x}return out.map(v=>v*p.c);}
+function fit(q){const p={...q,...PAST,slow:0},key=[p.lambda.toFixed(5),p.share,p.c,!!p.rising,p.sigma||SIGMA].join();if(fits.has(key))return fits.get(key);
+ const res=v=>{const y=past(p,{lg:v[0],beta:v[1]});if(y.some(z=>!Number.isFinite(z)))return null;const level=Y.reduce((a,z,i)=>a+z-y[i],0)/Y.length;return {level,e:y.map((z,i)=>z+level-Y[i])}},cost=r=>r?r.e.reduce((a,z)=>a+z*z,0):Infinity;
+ let v=[Math.log(26),p.lambda*p.share],r=res(v),c=cost(r),damp=1e-3;for(let it=0;it<60;it++){const J=[0,1].map(j=>{const a=v.slice(),b=v.slice();a[j]+=1e-5;b[j]-=1e-5;const A=res(a),B=res(b);return A.e.map((z,i)=>(z-B.e[i])/2e-5)}),H=J.map(a=>J.map(b=>a.reduce((s,z,i)=>s+z*b[i],0))),g=J.map(a=>-a.reduce((s,z,i)=>s+z*r.e[i],0));
+  let ok=false;for(let k=0;k<20;k++){const a=H[0][0]*(1+damp),d=H[1][1]*(1+damp),b=H[0][1],D=a*d-b*b,n=[v[0]+(g[0]*d-b*g[1])/D,v[1]+(a*g[1]-b*g[0])/D],u=res(n),cu=cost(u);if(cu<c){ok=c-cu>1e-12;v=n;r=u;c=cu;damp/=5;break}damp*=4}if(!ok)break}
+ const out={lg:v[0],beta:v[1],level:r.level,rmse:Math.sqrt(c/Y.length),b0:(p.lambda*p.share-v[1])/p.c};fits.set(key,out);return out;}
+/* Run forward to `end`, or to the cap. Returns the path as [time, index] pairs. */
+function run(q,end=12,cap=3000){const p={c:6,share:.75,lambda:.5,rising:true,policy:'none',slow:0,...q},f=fit(p),wait=p.policy==='wait'||p.wait?p.wait||0:0,fromFit=p.fromFit;
+ const t=[BASE],x=[0];for(const h=-.05;t[0]>T0-.02;){x.unshift(rk(x[0],t[0],h,p,f));t.unshift(t[0]+h)}let i=t.length-1;const find=z=>{let a=0,b=t.length-1;while(b-a>1){const m=(a+b)>>1;if(t[m]<=z)a=m;else b=m}return t[b]===t[a]?x[a]:x[a]+(x[b]-x[a])*(z-t[a])/(t[b]-t[a])};
+ let inf=Infinity;while(t[i]<end){const late=wait&&t[i]>=POLICY-1e-12,g=speed(x[i],late?find(Math.max(POLICY,t[i]-wait)):x[i],t[i],p,f);let h=Math.min(1/120,.03/Math.max(g,1e-9)*1);const land=t[i]<POLICY&&t[i]+h>=POLICY-1e-9;if(land)h=POLICY-t[i];if(t[i]>=POLICY&&t[i]-POLICY>6)h=Math.min(Math.max(h,Math.min(.2,.03/Math.max(g,1e-9))),.2);
+  let n;if(late){h=Math.min(h,wait/4);const U=z=>find(Math.min(Math.max(POLICY,z-wait),t[i])),a=speed(x[i],U(t[i]),t[i],p,f),b=speed(x[i]+h*a/2,U(t[i]+h/2),t[i]+h/2,p,f),d=speed(x[i]+h*b/2,U(t[i]+h/2),t[i]+h/2,p,f),e=speed(x[i]+h*d,U(t[i]+h),t[i]+h,p,f);n=x[i]+h*(a+2*b+2*d+e)/6}else n=rk(x[i],t[i],h,p,f);
+  t.push(land?POLICY:t[i]+h);x.push(n);i++;if(f.level+p.c*n>cap){const G=speed(n,n,t[i],p,f),up=p.lambda*(p.rising?(p.slow?p.theta:1):p.share)-f.beta;if(!wait&&up>0)inf=t[i]+1/(G*up);break}}
+ /* Paths run on from the newest score, as in the paper's Figure 2, unless told to stay on the fit. */
+ const raw=z=>f.level+p.c*find(z),lift=fromFit?0:Y[Y.length-1]-raw(TN),index=z=>z>t[i]?(x[i]*p.c+f.level>cap?Infinity:raw(t[i])+lift):raw(z)+lift;
+ const reach=v=>{let a=0,b=t.length-1;if(index(t[0])>=v)return t[0];if(f.level+p.c*x[b]+lift<v)return Infinity;while(b-a>1){const m=(a+b)>>1;if(f.level+p.c*x[m]+lift>=v)b=m;else a=m}const ya=f.level+p.c*x[a]+lift,yb=f.level+p.c*x[b]+lift;return t[a]+(v-ya)/(yb-ya)*(t[b]-t[a])};
+ const pace=z=>(index(z+.01)-index(z-.01))/.02,share=z=>{const [k,l]=inputs(z,p);if(!p.rising)return p.share;const o=Math.log(p.share/(1-p.share))+(1-1/(p.sigma||SIGMA))*(find(z)+k-l);return 1/(1+Math.exp(-o))};
+ return {p,...f,index,fitted:raw,reach,pace,share,infinityT:inf,infinity:Number.isFinite(inf)?toDate(inf):null,hits300T:reach(300)};}
+return {run,fit,BASE,POLICY,toDate,toT};
+});
+
+/* The simple versions behind the six tabs. Each one is the full model asked a plainer question. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./model.js'),require('./words.js'),require('./long.js'));else root.STEPS=factory(root.PACE,root.WORDS,root.LONG);})(typeof globalThis!=='undefined'?globalThis:this,function(M,W,L){
+'use strict';
+const END28=M.toT(Date.UTC(2029,0,1));
+/* Tab 1. Two straight lines from the newest model to the end of 2028: one at the pace before October 2025, one at the pace since. */
+function lines(){const s=M.fitStep(),k=M.toT(+s.breakDate);return {before:s.before,after:s.after,bend:k,slow:s.index(M.TN)+s.before*(END28-M.TN),fast:s.index(END28),slowAt:t=>s.index(M.TN)+s.before*(t-M.TN),fastAt:s.index};}
+/* Tab 2. Ten steps of progress; each round leads to R times as many. R is the paper's equation (1). */
+/* bend: how quickly each new test point helps research less than the one before. The paper assumes a straight line, 0. */
+const useful=(points,bend)=>bend?(1-Math.exp(-bend*points))/bend:points;
+function chain(help,hard,n=9,bend=0){const R=help/hard,rounds=[];
+ for(let i=0,v=10,sum=0;i<n;i++){rounds.push(v);const next=R*(bend?useful(sum+v,bend)-useful(sum,bend):v);sum+=v;v=next}
+ const state=bend?'fades':Math.abs(R-1)<1e-9?'edge':R>1?'runs':'fades';let total=R<1?10/(1-R):Infinity;
+ if(bend){total=10;for(let i=0;i<20000;i++){const t=10+R*useful(total,bend);if(t-total<1e-9)break;total=t}}
+ return {R,rounds,state,total};}
+const JOBS=['a week','two weeks','a month','two months'];
+function ladder(n){return Array.from({length:n/5+1},(_,k)=>({at:5*k,times:2**k,label:JOBS[k]}));}
+function linked(help,hard,bend){const a=chain(help,hard),b=chain(help,hard,9,bend),x=W.big(a.total),y=W.big(b.total);
+ if(!bend)return a.state==='fades'?`If the line is straight, the 10 extra points become about ${x} in all.`:a.state==='runs'?'If the line is straight, progress snowballs.':'If the line is straight, every round is the same size.';
+ if(a.state!=='fades')return `${a.state==='runs'?'The snowball':'The chain'} now runs out, at about ${y} points in all.`;
+ return x===y?`The 10 extra points still become about ${y} in all.`:`The 10 extra points become about ${y} in all, down from ${x}.`;}
+function guessed(g){const l=lines(),slow=Math.round(l.slow),fast=Math.round(l.fast);
+ return g<slow-4?`That is slower than even the old pace, which would give ${slow}.`:g<=slow+4?`That is about what the old pace of 15 points a year would give from here.`:g<fast-5?`That is between the old pace (${slow}) and the recent pace (${fast}).`:g<=fast+5?`That is about what the recent pace of 32 points a year would give.`:g<300?`The recent pace would give ${fast}, so you expect AI to keep speeding up. So do most of the authors’ sums.`:`The recent pace would give ${fast}. You expect AI to speed up enough to get past 300, as it does in most of the authors’ sums.`;}
+/* Tab 3. v runs from 0 (harder ideas win easily) to 1 (AI's help wins easily), with a tie at exactly 0.5.
+   Underneath it is the paper's lambda, from 1 down to 0.12; beta and the curve are refitted each time. */
+const BASE={share:.75,compute:5,staff:2,policy:'none',c:6};
+function world(v){const tie=M.tipping()/M.inputGrowth(BASE),lambda=v<=.5?tie**(v*2):tie*(.12/tie)**(v*2-1),p={...BASE,lambda},run=M.run(p),share=run.a/M.tipping(),edge=Math.abs(v-.5)<=.03;let why,verdict;
+ if(edge){why='Then AI’s help and harder ideas cancel out. Chips and people explain the whole speed-up.';verdict={tone:'ink',lead:'On the edge.',rest:'A nudge either way decides whether the pace ever settles.'};}
+ else if(v>.5){why=`Then chips and people explain only about ${5*Math.round(share*20)}% of the speed-up. AI’s help explains the rest.`;verdict={tone:'run',lead:'Runs away.',rest:`The curve goes vertical in ${W.when(run.infinity)}.`};}
+ else{why=`Then chips and people alone would have sped AI up about ${share.toFixed(1)} times as much as we saw. Harder ideas held it back.`;
+  verdict={tone:'hold',lead:'No runaway.',rest:run.ceiling>200?'But the pace climbs past 200 points a year before it settles.':`The pace climbs to ${W.big(run.ceiling)} points a year and holds there. Recently it was 32.`};}
+ return {v,p,lambda,run,share,edge,why,verdict};}
+/* Step 4. The middle setting of the paper's examples (lambda 0.5). grows: compute's share of research rises.
+   hard: how much AI improves on the hard tasks, which start as a tenth of research spending; 1 = as much as on the rest. */
+const HARD=.1,memo=new Map(),keep=(k,f)=>{if(!memo.has(k))memo.set(k,f());return memo.get(k)};
+function takeover(grows,hard){return keep(`t${grows}${hard.toFixed(3)}`,()=>{const slow=grows&&hard<.999,run=L.run({lambda:.5,rising:grows,slow:slow?HARD:0,theta:slow?hard:1},30,900),push=.5*(grows?(slow?hard:1):.75);let verdict;
+ if(push>run.beta)verdict={tone:'run',lead:'Runs away.',rest:`The curve goes vertical in ${W.when(L.toDate(run.infinityT))}.`};
+ else{const settles=6*.5*(grows?Math.log(5):M.inputGrowth(BASE))/(run.beta-push),now=run.pace(M.TN);let top=0,when=0;for(let t=M.TN;t<9;t+=.02){const g=run.pace(t);if(!Number.isFinite(g)||run.index(t)>850)break;if(g>top){top=g;when=t}}
+  const end=settles>200?'':`${Math.round(settles)} points a year`;
+  verdict=top>1.15*settles&&top>1.05*now?{tone:'hold',lead:'A surge, then a slowdown.',rest:`The pace peaks near ${Math.round(top)} points a year in ${L.toDate(when).getUTCFullYear()}${end?`, then sinks towards ${Math.round(settles)}`:', then eases'}.`}
+   :top>1.15*settles?{tone:'hold',lead:'It slows down.',rest:`The pace sinks towards ${end}.`}
+   :{tone:'hold',lead:'No runaway.',rest:end?`The pace climbs to ${end} and holds there.`:'But the pace climbs past 200 points a year before it settles.'};}
+ return {run,verdict,hard,grows}})}
+/* Step 5. Two brakes from 1 January 2027, tried on the two futures of step 4: AI's part stays the same (no runaway) or grows (a runaway). */
+function brakes(ahead,freeze,wait){return keep(`b${ahead}${freeze}${wait}`,()=>{const q={lambda:.5,rising:ahead==='runaway'},run=L.run({...q,policy:freeze?'freeze':'none',wait:wait/12},80,900),months=freeze||wait?(run.hits300T-brakes(ahead,false,0).run.hits300T)*12:0;return {run,months}})}
+/* The brakes one on top of the other: the stop first, then the wait. Whole months, so the rows add up to the total. */
+function layers(ahead,freeze,wait){const stop=Math.round(brakes(ahead,freeze,0).months),total=Math.round(brakes(ahead,freeze,wait).months);return {stop,more:total-stop,total,alone:Math.round(brakes(ahead,false,wait).months)}}
+/* Step 6. Our rough sum, in billions of dollars a year for one lab. 38 is Naam's starting figure (four times Anthropic's research
+   spending in the third quarter of 2026). 75% goes on chips, as in the paper's main case; computing power grows 5x a year and staff 2x.
+   cheaper: how much more computing a dollar buys each year (Epoch AI: 49% on average since 2023). Pay is held still. */
+const CHEAPER=.49,spend=(t,cheaper)=>{const u=t-M.TN;return 38*(.75*(5/(1+cheaper))**u+.25*2**u)};
+const RECENT=(l=>M.TN+(300-l.fastAt(M.TN))/l.after)(lines());
+/* Naam's own line runs from 38 now to 15,400 when the recent pace reaches 300; it is straight on Naam's log scale. */
+const naam=t=>38*(15400/38)**((t-M.TN)/(RECENT-M.TN));
+function bill(kind){const t=kind==='recent'?RECENT:takeover(kind==='runaway',1).run.hits300T,low=spend(t,CHEAPER),high=spend(t,0);
+ return {t,low,high,say:kind==='runaway'?'This is the runaway from step 4. AI passes 300 so soon that the lab has had little time to grow. Even so, the bill is two to three times what Anthropic sells in a year now.':kind==='steady'?'This is the other future from step 4. The pace climbs, then holds. The bill is six to fifteen times what Anthropic sells in a year now.':'Here AI goes on gaining 32 points a year, with no more speeding up. It takes longest, so the lab has to grow the most.'};}
+const SALES=4*16.956;/* Anthropic's sales, July to September 2026, times four */
+const money=b=>b<950?`$${Math.round(b/10)*10} billion`:`$${Math.round(b/1000)} trillion`;
+const later=m=>m<.5?'no time':m<1.5?'about a month':m<47.5?`about ${Math.round(m)} months`:`about ${m<60?String(Math.round(m/6)/2).replace('.5','½'):Math.round(m/12)} years`;
+return {SALES,bill,spend,money,naam,CHEAPER,RECENT,takeover,brakes,layers,later,lines,guessed,chain,useful,ladder,linked,world,END28};
+});
+
+/* Notes whose underline is the picture, folded up. Click the words: the marks under them travel into
+   the note and become the drawing. Close it: they go home. Reusable: NOTES.add(button, {height, draw,
+   words, ready, closed}). draw(t, home, w) returns SVG for t from 0 (under the words) to 1 (in place). */
+(function(root,make){root.NOTES=make()})(typeof self==='undefined'?this:self,function(){'use strict';
+const ease=t=>1-(1-t)**3,clamp=t=>Math.min(1,Math.max(0,t)),mix=(a,b,t)=>a+(b-a)*t;
+/* part(t,a,b): how far along is a movement that runs only between a and b of the whole? */
+const part=(t,a,b)=>ease(clamp((t-a)/(b-a)));
+let open=null,count=0;
+function add(btn,spec){const id='note'+(++count),card=document.createElement('div');
+ card.className='card';card.id=id;card.hidden=true;card.setAttribute('role','group');card.setAttribute('aria-label','About “'+btn.textContent+'”');
+ card.innerHTML=`<div class="sheet"></div><svg class="marks" height="${spec.height}" aria-hidden="true"></svg><div class="words">${spec.words}</div>`;
+ const para=btn.closest('p');para.after(card);btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls',id);
+ const svg=card.querySelector('svg'),n={btn,card,t:0,frame:0};let home,w,full;
+ n.paint=()=>{svg.innerHTML=spec.draw(n.t,home,w);card.style.height=n.t<1?full*part(n.t,0,.6)+'px':'';card.querySelector('.sheet').style.opacity=part(n.t,.1,.5);card.querySelector('.words').style.opacity=part(n.t,.55,1)};
+ /* The card sits after the paragraph and the page opens to make room, so it never covers anything. */
+ function place(){card.style.height='';full=card.offsetHeight;const b=btn.getBoundingClientRect(),s=svg.getBoundingClientRect();w=s.width;svg.setAttribute('viewBox',`0 0 ${w} ${spec.height}`);home={x:b.left-s.left,y:b.bottom-s.top,w:b.width}}
+ function move(to,ms,done){cancelAnimationFrame(n.frame);const from=n.t,still=document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(still||!ms){n.t=to;n.paint();done&&done();return}
+  let t0;const step=now=>{t0??=now;const k=clamp((now-t0)/ms);n.t=mix(from,to,k);n.paint();if(k<1)n.frame=requestAnimationFrame(step);else done&&done()};n.frame=requestAnimationFrame(step)}
+ n.open=()=>{if(open&&open!==n)open.close(true);open=n;card.hidden=false;place();btn.setAttribute('aria-expanded','true');if(spec.ready){spec.ready(card,n);place()}move(1,750)};
+ n.close=fast=>{if(open===n)open=null;btn.setAttribute('aria-expanded','false');btn.classList.add('closing');spec.closed&&spec.closed(card);move(0,fast?0:380,()=>{card.hidden=true;btn.classList.remove('closing')})};
+ btn.addEventListener('click',()=>open===n?n.close():n.open());
+ return n;}
+/* A click elsewhere closes it. Sliders and charts are spared, so readers can play while it is open. */
+document.addEventListener('click',e=>{if(open&&!open.card.contains(e.target)&&!open.btn.contains(e.target)&&!e.target.closest('input,label,.chart'))open.close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){const b=open.btn;open.close();b.focus({preventScroll:true})}});
+let width=innerWidth;addEventListener('resize',()=>{if(innerWidth!==width){width=innerWidth;open&&open.close(true)}});
+return {add,part,mix,closeAll:()=>open&&open.close(true)};
+});
+
+(function(){'use strict';
+const M=PACE,S=STEPS,W=WORDS,LG=LONG,$=s=>document.querySelector(s),END=8;
+const STEP=['What happened?','Can AI speed itself up?','Is that happening now?','What if AI takes over the research?','Could we slow it down?','What do critics say?'],LAST=STEP.length;
+let at=1,guess=235,guess2=null,grows=false,tough=1,ahead='steady',compared=false,freeze=false,wait=0,bill='recent',shown=false,many=false,help=6,hard=8,bend=0,v=.5;
+const L=S.lines();
+
+$('#tabs').innerHTML=STEP.map((q,i)=>`<button type="button" role="tab" id="t${i+1}" aria-controls="p${i+1}" aria-label="${i+1}. ${q}"><span class="n">${i+1}</span><span class="q">${q}</span></button>`).join('')+'<span id="marker" aria-hidden="true"></span>';
+/* One line under the tabs, which travels to the tab you open. */
+let marked=false;function mark(still){const t=$('#t'+at),m=$('#marker');if(still)m.style.transition='none';m.style.width=t.offsetWidth+'px';m.style.transform=`translateX(${t.offsetLeft}px)`;if(still){m.offsetWidth;m.style.transition=''}}
+new ResizeObserver(()=>mark(true)).observe($('#tabs'));
+function go(n,focus){NOTES.closeAll();if(at!==n)document.querySelectorAll('.folders [aria-expanded=true]').forEach(b=>b.click());at=Math.min(LAST,Math.max(1,n||1));for(let i=1;i<=LAST;i++){$('#p'+i).hidden=i!==at;const t=$('#t'+i);t.setAttribute('aria-selected',i===at);t.tabIndex=i===at?0:-1}mark(!marked);marked=true;
+ $('#next').textContent=at<LAST?`Next: ${STEP[at]}`:'Back to the start';draw();if(focus){$('#p'+at).focus({preventScroll:true});const top=$('.top');if(top.getBoundingClientRect().top<0)top.scrollIntoView()}}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.id.slice(1)});
+$('#tabs').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key],n=d?(at-1+d+LAST)%LAST+1:{Home:1,End:LAST}[e.key];if(n){e.preventDefault();location.hash=n;go(n);$('#t'+n).focus()}});
+$('#next').addEventListener('click',()=>{const n=at<LAST?at+1:1;location.hash=n;go(n,true)});
+addEventListener('hashchange',()=>{const n=+location.hash.slice(1);if(n!==at)go(n)});
+
+function frame(el,h,y0,y1,ticks,label,END=8){const w=Math.max(280,el.clientWidth),l=40,r=10,t=12,b=26,x=v=>l+v/END*(w-l-r),y=v=>t+(y1-v)/(y1-y0)*(h-t-b);let s='';
+ for(const v of ticks)s+=`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--hair)"/><text x="${l-7}" y="${y(v)+5}" text-anchor="end">${v}</text>`;
+ for(let v=0;v<=END;v+=w<560?(END>8?4:2):END>8?2:1)s+=`<text x="${x(v)}" y="${h-5}" text-anchor="${v===END?'end':'middle'}">${2024+v}</text>`;
+ return {w,h,x,y,y1,s,right:w-r,put:b=>el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${label}">${s}${b}</svg>`};}
+function path(f,fn,a,b){let d='';for(let i=0;i<=400;i++){const t=a+(b-a)*i/400,v=fn(t);if(v>f.y1){d+=`L${f.x(t).toFixed(1)} ${f.y(f.y1)}`;break}d+=(d?'L':'M')+f.x(t).toFixed(1)+' '+f.y(v).toFixed(1)}return d;}
+const stroke=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`;
+const dots=f=>PACE_DATA.map((d,i)=>`<circle cx="${f.x(M.T[i])}" cy="${f.y(d.score)}" r="4.5" fill="var(--ink)" class="dot"/>`).join('');
+const text=(f,x,y,s,c='',a='start')=>`<text class="halo ${c}" x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+const H=()=>innerWidth<720?300:470,TICKS=[100,150,200,250,300,350,400];
+
+/* The 216 futures: one line each. rows comes from FUTURES; the same drawing returns, split in two, in step 4. */
+function fan(id,rows,h){const el=$(id),w=Math.max(260,el.clientWidth),l=34,r=8,t=8,b=24,A=2.93,B=7,x=v=>l+(v-A)/(B-A)*(w-l-r),y=v=>t+(400-v)/220*(h-t-b),e=x(S.END28),n=rows.filter(q=>q[0]).length,pc=Math.round(n/rows.length*100);let s='';
+ for(const pass of [0,1])for(const q of rows)if(q[0]===pass){let d=`M${x(M.TN).toFixed(1)} ${y(186.3).toFixed(1)}`;q.slice(2).forEach((v,i)=>{const u=FUTURES.t0+i*FUTURES.dt;if(u>M.TN&&u<=B+1e-6)d+=`L${x(u).toFixed(1)} ${y(v).toFixed(1)}`});if(q[1]&&q[1]<=B)d+=`L${x(q[1]).toFixed(1)} ${y(400)}`;s+=`<path d="${d}" fill="none" stroke="var(--${pass?'brick':'blue'})" stroke-width="1" stroke-opacity=".5"/>`}
+ el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="${rows.length} possible futures. ${n} of them, ${pc}%, pass 300 by the end of 2028.">${s}<line x1="${l}" x2="${w-r}" y1="${y(300)}" y2="${y(300)}" stroke="var(--ink)" stroke-width="1.5"/><text x="${l-6}" y="${y(300)+5}" text-anchor="end">300</text><text x="${l-6}" y="${y(400)+9}" text-anchor="end">400</text><text x="${l-6}" y="${y(200)+5}" text-anchor="end">200</text><line x1="${e}" x2="${e}" y1="${t}" y2="${h-b}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${e}" y="${h-6}" text-anchor="middle">end of 2028</text><text class="halo run" x="${e-10}" y="${y(190)}" text-anchor="end">${pc}% pass</text><text class="halo hold" x="${e+10}" y="${y(190)}">${100-pc}% do not</text></svg>`;}
+/* The loop from step 2, drawn again in step 4. Heavier arrows mean a stronger loop. Red when progress runs away, blue when it does not. */
+function loop(id,wt,col){const el=$(id),head=wt>3?9:6;if(!el.firstChild)el.innerHTML=`<svg viewBox="0 0 300 92" role="img" aria-label="A loop: better AI leads to better research, which leads to better AI"><g fill="none" stroke="var(--brick)" stroke-linecap="round" stroke-linejoin="round"><path d="M62 30C100 4 186 4 224 28"/><path class="h"/><path d="M224 64C186 88 100 88 62 64"/><path class="h"/></g><text class="ink" x="52" y="52" text-anchor="middle">better AI</text><text class="ink" x="236" y="52" text-anchor="middle">better research</text></svg>`;
+ const g=el.querySelector('g');g.style.strokeWidth=wt;g.style.stroke=col;const [a,b]=el.querySelectorAll('.h');a.setAttribute('d',`M${225-head*1.3} ${28-head*.1}L225 29L${225-head*.3} ${29-head*1.3}`);b.setAttribute('d',`M${61+head*1.3} ${64+head*.1}L61 63L${61+head*.3} ${63+head*1.3}`);}
+/* The same 216 lines, laid over step 1's chart. They grow out of the last dot: sweep runs from 0 to 1. */
+const ALL=[...FUTURES.same,...FUTURES.grows];let sweep=1,layer={};
+function over(f){if(layer.w!==f.w||layer.h!==f.h){let s='';for(const pass of [0,1])for(const q of ALL)if(q[0]===pass){let d=`M${f.x(M.TN).toFixed(1)} ${f.y(186.3).toFixed(1)}`;q.slice(2).forEach((v,i)=>{const u=FUTURES.t0+i*FUTURES.dt;if(u>M.TN)d+=`L${f.x(u).toFixed(1)} ${f.y(v).toFixed(1)}`});if(q[1])d+=`L${f.x(q[1]).toFixed(1)} ${f.y(400).toFixed(1)}`;s+=`<path d="${d}" stroke="var(--${pass?'brick':'blue'})"/>`}layer={w:f.w,h:f.h,s}}
+ const a=f.x(M.TN),b=f.x(8);return `<clipPath id="sweep"><rect x="${a}" y="${f.y(400)-1}" width="${(b-a)*sweep}" height="${f.y(100)-f.y(400)}"/></clipPath><g clip-path="url(#sweep)" fill="none" stroke-width="1" stroke-opacity=".45">${layer.s}</g>`;}
+/* Where one future stands at the end of 2028. Past 400 the line has left the chart. */
+function at28(q){const k=(S.END28-FUTURES.t0)/FUTURES.dt,i=Math.floor(k),a=q[2+i],b=q[3+i];return a===undefined?1e3:b===undefined?400:a+(b-a)*(k-i);}
+function one(){const f=frame($('#c1'),H(),100,400,TICKS,`Scores rise from 124 in early 2024 to 186 in November 2026, faster after October 2025. Your guess for the end of 2028 is ${guess}.${many?' 216 possible futures are drawn over it: 69% pass 300 by the end of 2028.':''}`),e=S.END28,phone=innerWidth<720;let b='';
+ b+=stroke(path(f,L.fastAt,M.T0,M.TN),'var(--ink)',2);
+ b+=text(f,f.x(.95),f.y(L.fastAt(.95))+30,phone?'15 a year':'15 points a year','ink')+text(f,f.x(2.25),f.y(L.fastAt(2.25))+32,phone?'32 a year':'32 points a year','ink');
+ b+=`<line x1="${f.x(L.bend)}" x2="${f.x(L.bend)}" y1="${f.y(L.fastAt(L.bend))-8}" y2="${f.y(L.fastAt(L.bend))-52}" stroke="var(--muted)"/>`+text(f,f.x(L.bend),f.y(L.fastAt(L.bend))-58,phone?'Oct 2025':'October 2025','',phone?'end':'middle');
+ b+=`<line x1="${f.x(e)}" x2="${f.x(e)}" y1="${f.y(400)}" y2="${f.y(100)}" stroke="var(--hair)" stroke-width="2"/>`+text(f,f.x(e)-12,f.y(400)+17,'end of 2028','','end');
+ if(many){b+=over(f)+`<line x1="${f.x(0)}" x2="${f.x(8)}" y1="${f.y(300)}" y2="${f.y(300)}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${f.x(e)}" x2="${f.x(e)}" y1="${f.y(400)}" y2="${f.y(100)}" stroke="var(--ink)" stroke-dasharray="3 3"/>`+text(f,f.x(e)-10,f.y(phone?113:118),phone?'69% pass':'69% pass 300','run','end')+text(f,f.x(e)+10,f.y(phone?113:118),'31% do not','hold')+text(f,f.x(e)-12,f.y(400)+17,'end of 2028','ink','end');}
+ else if(shown){b+=stroke(path(f,L.slowAt,M.TN,e),'var(--muted)',1.5,'stroke-dasharray="6 5"')+stroke(path(f,L.fastAt,M.TN,e),'var(--muted)',1.5,'stroke-dasharray="6 5"');
+  b+=`<line x1="${f.x(0)}" x2="${f.x(8)}" y1="${f.y(300)}" y2="${f.y(300)}" stroke="var(--brick)" stroke-width="2"/>`;
+  b+=text(f,f.x(e)+14,f.y(L.fast)+5,phone?'recent pace':`${Math.round(L.fast)} at the recent pace`)+text(f,f.x(e)+14,f.y(L.slow)+5,phone?'old pace':`${Math.round(L.slow)} if the old pace returned`);}
+ const mine=`M${f.x(M.TN)} ${f.y(186.3)}L${f.x(e)} ${f.y(guess)}`,pen=many?'var(--ink)':'var(--blue)';b+=(many?stroke(mine,'var(--paper)',7):'')+stroke(mine,pen,2.5)+`<circle cx="${f.x(e)}" cy="${f.y(guess)}" r="9" fill="${pen}" ${many?'stroke="var(--paper)" stroke-width="2"':''}/>`+(many?text(f,f.x(e)+14,f.y(guess)+(guess<250?14:6),'your guess','ink'):text(f,f.x(e)-14,f.y(guess)+(guess>372?44:guess>284?22:-9),'your guess','hold','end'))+dots(f);f.put(b);
+ const above=ALL.filter(q=>at28(q)>guess).length;$('#many-you').textContent=`Your guess was ${guess}. By then, ${above===216?'all 216':above} futures are higher than that.`;$('#many-say').hidden=!many;$('#many').textContent=many?'Hide the many futures':'Show me the many futures';$('#many').setAttribute('aria-expanded',many);$('#cap1').textContent=many?'The scores so far, then 216 possible futures, one line each':'Test scores of Anthropic’s best models. Point at a dot, or tap it, for its name.';
+ $('#guess-o').textContent=guess;$('#guess').value=guess;$('#revealed').hidden=!shown;$('#reveal').hidden=shown;
+ $('#guess-say').innerHTML=`<strong>You guessed ${guess}.</strong> ${S.guessed(guess)}`;}
+
+function two(){const c=S.chain(help,hard,9,bend);loop('#loop2',Math.min(6,1.2+2*c.R),c.state==='runs'?'var(--brick)':c.state==='edge'?'var(--ink)':'var(--blue)');const whole=S.chain(help,hard).rounds,el=$('#c2'),w=Math.max(280,el.clientWidth),h=H()-60,n=c.rounds.length,max=26,bw=(w-10)/n,y=v=>h-28-Math.min(v,max)/max*(h-60),col=c.state==='runs'?'var(--brick)':'var(--blue)';let b='';
+ c.rounds.forEach((v,i)=>{const over=v>max,x=5+i*bw;if(bend&&i)b+=`<rect x="${x+bw*.1}" y="${y(whole[i])}" width="${bw*.8}" height="${h-28-y(whole[i])}" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>`;b+=`<rect x="${x+bw*.1}" y="${y(v)}" width="${bw*.8}" height="${h-28-y(v)}" fill="${i?col:'var(--ink)'}"/><text class="ink" x="${x+bw/2}" y="${y(v)-7}" text-anchor="middle">${v>=999.5?'1,000+':v<.05&&bend?'':v<.05?'0':v<9.95&&i?v.toFixed(1):Math.round(v)}${over?' ↑':''}</text><text x="${x+bw/2}" y="${h-8}" text-anchor="middle">${i?(i===1&&w>520?'round 1':i):(w>520?'first burst':'start')}</text>`});
+ el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="Each round is ${c.R.toFixed(2)} times the one before. Rounds: ${c.rounds.map(v=>v.toFixed(1)).join(', ')}">${b}</svg>`;
+ $('#cap2').textContent=bend?'Dashed outlines: what the authors’ assumption gives':'What 10 extra points lead to. Each round is one trip around the loop.';
+ $('#help').value=help;$('#hard').value=hard;const a=c.rounds;
+ $('#chain-say').innerHTML=bend?`The first points lead to <strong>${c.R.toFixed(2)}</strong> more each. Later points lead to fewer.`:`Each point leads to <strong>${c.R.toFixed(2)}</strong> more. So 10 points lead to ${a[1].toFixed(1)}, which lead to ${a[2].toFixed(1)}, and so on.`;
+ $('#chain-v').innerHTML=c.state==='runs'?'<span class="run">It snowballs.</span> Every round is bigger than the last.':c.state==='edge'?'<span class="ink">On the edge.</span> Every round is the same size as the last.':`<span class="hold">${c.rounds[1]>10.5?'It snowballs, then runs out.':'It dies out.'}</span> The 10 extra points become about ${Math.round(c.total)} in all.`;}
+
+/* Both ends of the slider, left on the chart once the reader has moved it: two futures from one past. */
+let slid=false;function ends(f){return [[0,'var(--blue)','hold','harder ideas'],[1,'var(--brick)','run','AI’s help']].map(([q,col,cls,name])=>{const r=S.world(q).run;return stroke(path(f,r.fitted,M.T0,M.TN)+path(f,r.index,M.TN,END),col,1.5,'stroke-opacity=".55"')+(Math.abs(v-q)<(q?.06:.24)?'':text(f,q?f.x(r.hits300T)-6:f.right,f.y(392)+(q?6:0),name,cls,'end'))}).join('')}
+function three(){const r=S.world(v),col=r.edge?'var(--ink)':v>.5?'var(--brick)':'var(--blue)',cls=r.edge?'ink':v>.5?'run':'hold',el=$('#bar'),i=$('#world');
+ i.value=v;i.setAttribute('aria-valuetext',r.edge?'a tie':v>.5?'AI’s help is ahead':'harder ideas are ahead');
+ i.style.setProperty('--track','linear-gradient(90deg,var(--blue-t) calc(50% - 1px),var(--ink) calc(50% - 1px),var(--ink) calc(50% + 1px),var(--brick-t) calc(50% + 1px))');
+ /* Bars are drawn on the model's own log scale, so equal lengths are equal pushes. */
+ const w=Math.max(260,el.clientWidth||300),k=(w-4)/1.45,x=r.run.a*k,t=M.tipping()*k;
+ el.innerHTML=`<svg viewBox="0 0 ${w} 84" width="100%" height="84" role="img" aria-label="${r.why}"><text class="ink" x="0" y="14">chips and people by themselves</text><rect x="0" y="20" width="${x}" height="18" fill="var(--muted)"/><text class="ink" x="0" y="56">what we saw</text><rect x="0" y="62" width="${t}" height="18" fill="var(--ink)"/>${r.edge?'':v>.5?`<rect x="${x}" y="20" width="${t-x}" height="18" fill="var(--brick)"/><text class="run" x="${t+8}" y="34">AI’s help, after harder ideas</text>`:`<path d="M${x} 71H${t+8}m7 -5l-7 5l7 5" fill="none" stroke="var(--blue)" stroke-width="2"/><text class="hold" x="${t+8}" y="57">held back by harder ideas</text>`}</svg>`;
+ $('#world-say').textContent=r.why;$('#cap3').textContent=r.run.explodes&&!r.edge?'“Vertical” is where the equation breaks down. The authors say not to read it as a literal prediction.':'The same past, and the future your answer leads to';$('#world-v').innerHTML=`<span class="${r.verdict.tone}">${r.verdict.lead}</span> ${r.verdict.rest}`;
+ const f=frame($('#c3'),H()-40,100,400,TICKS,`${r.verdict.lead} ${r.verdict.rest}`),phone=innerWidth<720;let b=`<line x1="${f.x(0)}" x2="${f.x(8)}" y1="${f.y(300)}" y2="${f.y(300)}" stroke="var(--muted)"/>`;if(slid)b+=ends(f);
+ b+=stroke(path(f,L.fastAt,M.TN,END),'var(--muted)',1.5,'stroke-dasharray="6 5"')+text(f,f.x(5.75),f.y(L.fastAt(5.6))+22,'recent pace');
+ b+=stroke(path(f,r.run.fitted,M.T0,M.TN),col,2)+stroke(path(f,r.run.index,M.TN,END),col,4);
+ if(r.run.hits300T<END)b+=`<circle cx="${f.x(r.run.hits300T)}" cy="${f.y(300)}" r="6.5" fill="var(--paper)" stroke="${col}" stroke-width="3"/>`+text(f,f.x(r.run.hits300T)-12,f.y(300)-10,W.short(r.run.hits300),cls,'end');
+ f.put(b+dots(f));}
+
+const THREE=(f,c='var(--muted)')=>`<line x1="${f.x(0)}" x2="${f.right}" y1="${f.y(300)}" y2="${f.y(300)}" stroke="${c}"/>`;
+const cross=(f,t,col,cls,dy=-10)=>`<circle cx="${f.x(t)}" cy="${f.y(300)}" r="6.5" fill="var(--paper)" stroke="${col}" stroke-width="3"/>`+text(f,f.x(t)-12,f.y(300)+dy,W.short(LG.toDate(t)),cls,'end');
+const press=(id,v)=>document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+function four(){const r=S.takeover(grows,tough),same=S.takeover(false,1),phone=innerWidth<720,run=r.run,cls=r.verdict.tone,col=cls==='run'?'var(--brick)':'var(--blue)';
+ press('#grows',grows?'1':'');$('#hardpart').hidden=$('#more4').hidden=!grows;loop('#loop4',grows?5:2,col);if(grows){fan('#fan-same',FUTURES.same,180);fan('#fan-grows',FUTURES.grows,180)}$('#echo4').textContent=r.verdict.lead;$('#echo4').className='echo '+cls;const i=$('#tough');i.value=tough;i.setAttribute('aria-valuetext',tough===1?'as much as at the rest':tough===0?'no better':Math.round(tough*100)+'% as much as at the rest');
+ $('#take-v').innerHTML=`<span class="${cls}">${r.verdict.lead}</span> ${r.verdict.rest}`;$('#cap4').textContent=cls==='run'?'“Vertical” is where the equation breaks down. The authors say not to read it as a literal prediction.':'The same past, and the future your answer leads to. The recent pace is 32 points a year.';
+ const f=frame($('#c4'),H()-40,100,400,TICKS,`${r.verdict.lead} ${r.verdict.rest}`);let b=THREE(f)+stroke(path(f,L.fastAt,M.TN,END),'var(--muted)',1.5,'stroke-dasharray="6 5"')+(run.index(5.75)<L.fastAt(5.75)?text(f,f.x(6.6),f.y(L.fastAt(6.6))-10,'recent pace','','end'):text(f,f.x(5.75),f.y(L.fastAt(5.6))+22,'recent pace'));
+ if(grows)b+=stroke(path(f,same.run.index,M.TN,END),'var(--muted)',1.5)+(phone?text(f,f.x(same.run.reach(385))-9,f.y(385)+4,'same part','','end'):text(f,f.x(same.run.reach(350))+10,f.y(350)+6,'if AI’s part stayed the same'));
+ b+=stroke(path(f,run.fitted,M.T0,M.TN),col,2)+stroke(path(f,run.index,M.TN,END),col,4);if(run.hits300T<END)b+=cross(f,run.hits300T,col,cls);f.put(b+dots(f));
+ $('#take-say').innerHTML=!grows?'<strong>This is a middle setting, with harder ideas a little ahead of AI’s help.</strong> In step 3, that meant no runaway. Now let AI’s part grow.':tough===1?'<strong>Here, no task is hard for AI.</strong> The authors worked out many possible futures in which AI’s part grows. With no hard tasks, the pace runs away in 82% of them. Now make some tasks hard, with the slider.':cls==='run'?'<strong>The hard tasks are only a little harder here.</strong> So they do not stop the runaway.':r.verdict.lead==='No runaway.'?`<strong>The hard tasks stop the runaway, but not the speed.</strong> AI passes 300 in ${W.when(LG.toDate(run.hits300T))}.`:Math.abs(run.hits300T-M.toT(Date.UTC(2030,5,15)))<.17?`<strong>AI passes 300 in ${W.when(LG.toDate(run.hits300T))}.</strong> That is about when the recent pace would get there.`:run.hits300T<M.toT(Date.UTC(2030,5,1))?`<strong>Even so, AI passes 300 in ${W.when(LG.toDate(run.hits300T))}.</strong> The recent pace would take until June 2030. The hard tasks take time to bite.`:`<strong>The hard tasks win.</strong> AI passes 300 only in ${W.when(LG.toDate(run.hits300T))}, later than at the recent pace.`;}
+/* The small pictures beside the three choices, and what each choice adds to the ones above it. Drawings, not to scale. */
+function pictures(l,base,mid,col){const Y=v=>52-(Math.min(v,400)-110)/290*48,X=u=>2+u/6.7*80,key=o=>`<svg class="key" viewBox="0 0 26 9" aria-hidden="true"><rect width="26" height="9" fill="${col}" fill-opacity="${o}"/></svg>`;
+ let d='';for(let i=0;i<=80;i++){const t=.2+i/80*7.8,v=base.run.index(t);d+=(i?'L':'M')+X(t).toFixed(1)+' '+Y(v).toFixed(1);if(v>=400)break}$('#pic-future').innerHTML=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3"/>`;
+ let s='';for(let i=0;i<8;i++){const full=8+i*6,hh=freeze?Math.min(full,20+6):full;if(freeze&&full>hh)s+=`<rect x="${3+i*10}" y="${54-full}" width="6" height="${full-hh}" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/>`;s+=`<rect x="${3+i*10}" y="${54-hh}" width="6" height="${hh}" fill="${freeze&&i>3?col:'var(--muted)'}"/>`}$('#pic-stop').innerHTML=s;
+ const lag=wait*4.5;$('#pic-wait').innerHTML=`<path d="M2 52L82 6" fill="none" stroke="var(--muted)" stroke-width="3"/>`+(wait?`<path d="M2 52H${2+lag}L82 ${(6+lag*46/80).toFixed(1)}" fill="none" stroke="${col}" stroke-width="3"/>`:'');
+ $('#adds-future').innerHTML=`With no brakes, AI passes 300 in ${W.when(LG.toDate(base.run.hits300T))}.`;
+ $('#adds-stop').innerHTML=freeze?`${key(1)}This puts 300 off by ${S.later(l.stop)}.`:'Not in use.';
+ $('#adds-wait').innerHTML=wait?`${key(.45)}This puts 300 off by ${S.later(l.more)}${freeze?' more':''}.${freeze?` Without the stop, it would be ${S.later(l.alone).replace('about ','')}.`:''}`:'Not in use.';}
+function five(){const r=S.brakes(ahead,freeze,wait),base=S.brakes(ahead,false,0),on=freeze||wait>0,E=12,phone=innerWidth<720,col=ahead==='runaway'?'var(--brick)':'var(--blue)',cls=ahead==='runaway'?'run':'hold',now=M.POLICY;
+ press('#ahead',ahead);$('#freeze').checked=freeze;const i=$('#wait');i.value=wait;const w=wait?`${wait} month${wait>1?'s':''}`:'no wait';$('#wait-o').textContent=w;i.setAttribute('aria-valuetext',w);
+ const when=LG.toDate(r.run.hits300T);$('#brake-v').innerHTML=on?`<span class="${cls}">AI passes 300 ${S.later(r.months)} later,</span> in ${W.when(when)}.`:`No brakes yet. AI passes 300 in ${W.when(when)}.`;
+ const f=frame($('#c5'),H()-115,100,400,TICKS,$('#brake-v').textContent,E);let b=THREE(f)+`<line x1="${f.x(now)}" x2="${f.x(now)}" y1="${f.y(400)}" y2="${f.y(100)}" stroke="var(--hair)" stroke-width="2"/>`+text(f,f.x(now)-6,f.y(400)+14,phone?'brakes':'brakes start','','end');
+ $('#cap5').textContent=freeze&&wait?'Dashed: no brakes. Thin: after the stop. Thick: after the stop and the wait.':on?'Dashed: no brakes. Thick: with your brake.':'The future you chose, with no brakes yet';
+ const L5=S.layers(ahead,freeze,wait),mid=S.brakes(ahead,freeze,0);pictures(L5,base,mid,col);
+ if(on)b+=stroke(path(f,base.run.index,M.TN,E),'var(--muted)',2,'stroke-dasharray="6 5"');if(freeze&&wait)b+=stroke(path(f,mid.run.index,M.TN,E),col,1.5);
+ b+=stroke(path(f,base.run.fitted,M.T0,M.TN),col,2)+stroke(path(f,r.run.index,M.TN,E),col,4);
+ const span=(t0,t1,o)=>`<line x1="${f.x(Math.min(t0,E))}" x2="${f.x(Math.min(t1,E))}" y1="${f.y(300)}" y2="${f.y(300)}" stroke="var(--paper)" stroke-width="9"/><line x1="${f.x(Math.min(t0,E))}" x2="${f.x(Math.min(t1,E))}" y1="${f.y(300)}" y2="${f.y(300)}" stroke="${col}" stroke-opacity="${o}" stroke-width="9"/>`;if(freeze)b+=span(base.run.hits300T,mid.run.hits300T,1);if(wait)b+=span(mid.run.hits300T,r.run.hits300T,.45);
+ if(r.run.hits300T<E)b+=`<circle cx="${f.x(r.run.hits300T)}" cy="${f.y(300)}" r="6.5" fill="var(--paper)" stroke="${col}" stroke-width="3"/>`+(f.x(r.run.hits300T)>f.right-90?text(f,f.right-2,f.y(300)-12,W.short(when),cls,'end'):text(f,f.x(r.run.hits300T)+12,f.y(300)+20,W.short(when),cls));else b+=text(f,f.right-2,f.y(300)-8,`300 in ${when.getUTCFullYear()} →`,cls,'end');
+ f.put(b+dots(f));
+ const el=$('#bars');if(on)compared=true;$('#both').hidden=!compared;const m=wait||3,W3=$('#both').clientWidth||300,rows=[['steady','no runaway'],['runaway','a runaway']].map(([id,name])=>[id,name,[['stop adding',S.brakes(id,true,0).months],[`wait ${m} month${m>1?'s':''}`,S.brakes(id,false,m).months]]]),x0=116,k=(W3-x0-84)/Math.max(...rows.flatMap(q=>q[2].map(z=>z[1])));
+ el.innerHTML=`<svg viewBox="0 0 ${W3} 140" width="100%" height="140" role="img" aria-label="${rows.map(([,name,b2])=>`If AI is heading for ${name}: ${b2.map(([l,v])=>`${l}, ${S.later(v)} later`).join('; ')}.`).join(' ')}">${rows.map(([id,name,b2],n)=>{const c=id==='runaway'?'var(--brick)':'var(--blue)',y0=n*72;return `<text class="${ahead===id?'ink':''}" x="0" y="${y0+13}">if AI is heading for ${name}</text>`+b2.map(([l,v],q)=>`<text x="0" y="${y0+34+q*22}">${l}</text><rect x="${x0}" y="${y0+21+q*22}" width="${v*k}" height="16" fill="${c}"/><text class="ink" x="${x0+v*k+8}" y="${y0+34+q*22}">${S.later(v).replace('about ','')}</text>`).join('')}).join('')}</svg>`;
+ const g=guess2??guess,d=g-guess;$('#guess2').value=g;$('#guess2-o').textContent=g;$('#again-say').textContent=guess2===null?`In step 1 you guessed ${guess}. Would you change it now?`:d===0?`That is the same as your guess in step 1.`:`That is ${Math.abs(d)} point${Math.abs(d)===1?'':'s'} ${d>0?'higher':'lower'} than your guess in step 1.`;thenNow(guess,g);}
+/* Step 6. What the paper's assumption about chips and staff would cost one lab. Each choice has its own scale, with sales to compare; Naam's sum is for the recent pace only. */
+function six(){const r=S.bill(bill),phone=innerWidth<720,col=bill==='runaway'?'var(--brick)':'var(--blue)',cls=bill==='runaway'?'run':'hold',last=bill==='recent',el=$('#c6'),w=Math.max(280,el.clientWidth),h=H()-60,l=phone?48:92,R=phone?12:20,A=M.TN,B=r.t+(r.t-A)*.03,
+ [top,ticks]={runaway:[255,[0,50,100,150,200,250]],steady:[1080,[0,250,500,750,1000]],recent:[16500,[0,5000,10000,15000]]}[bill],name=v=>!v?'0':v<1000?(phone?`$${v}bn`:`$${v} billion`):(phone?`$${v/1000}tn`:`$${v/1000} trillion`),x=t=>l+(t-A)/(B-A)*(w-l-R),y=v=>h-28-v/top*(h-44);
+ press('#bill',bill);$('#bill-v').innerHTML=`<span class="${cls}">${S.money(r.low)} to ${S.money(r.high)} a year,</span> when AI passes 300 in ${W.when(LG.toDate(r.t))}.`;$('#bill-say').textContent=r.say;
+ let s='';for(const v of ticks)s+=`<line x1="${l}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--hair)"/><text x="${l-7}" y="${y(v)+5}" text-anchor="end">${name(v)}</text>`;
+ for(const [v,q] of bill==='runaway'?[[3,'Jan 2027'],[3.5,'Jul 2027'],[4,'Jan 2028']]:bill==='steady'?[[3,'Jan 2027'],[4,'Jan 2028'],[5,'Jan 2029']]:[3,4,5,6].map(v=>[v,2024+v]))s+=`<text x="${x(v)}" y="${h-6}" text-anchor="${x(v)>w-40?'end':'middle'}">${q}</text>`;
+ const pts=fn=>Array.from({length:81},(_,i)=>{const t=A+(r.t-A)*i/80;return `${x(t).toFixed(1)} ${y(fn(t)).toFixed(1)}`});
+ s+=`<path d="M${pts(t=>S.spend(t,0)).join('L')}L${pts(t=>S.spend(t,S.CHEAPER)).reverse().join('L')}Z" fill="${col}" fill-opacity=".32"/><line x1="${x(r.t)}" x2="${x(r.t)}" y1="${y(r.low)}" y2="${y(r.high)}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
+ s+=`<line x1="${l}" x2="${w-R}" y1="${y(S.SALES)}" y2="${y(S.SALES)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 4"/>${bill==='runaway'?'':`<line x1="${l+20}" x2="${l+20}" y1="${y(S.SALES)-22}" y2="${y(S.SALES)-2}" stroke="var(--ink)"/>`}<text class="halo ink" x="${l+8}" y="${y(S.SALES)-(bill==='runaway'?8:26)}">${phone?'sales now: $68bn a year':'Anthropic’s sales now: $68 billion a year'}</text>`;
+ if(last)s+=`<path d="M${pts(S.naam).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/><circle cx="${x(r.t)}" cy="${y(15400)}" r="5" fill="var(--ink)"/><text class="halo ink" x="${x(r.t)-12}" y="${y(15400)+5}" text-anchor="end">Naam’s sum: $15 trillion</text>`;
+ el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="Yearly research spending. ${$('#bill-v').textContent} Anthropic’s sales now run at about 68 billion dollars a year.${last?' Naam’s sum reaches 15 trillion dollars.':''}">${s}</svg>`;}
+/* Step 5. The guess from step 1 and the guess now, on one line with the two scores to judge them by. */
+function thenNow(a,b){const el=$('#thennow'),w=el.clientWidth||300,x=v=>8+(v-186)/214*(w-16),y=34,d=b>a?1:-1,side=v=>x(v)<60?'start':x(v)>w-60?'end':'middle',tick=(v,t)=>`<line x1="${x(v)}" x2="${x(v)}" y1="${y-6}" y2="${y+6}" stroke="var(--muted)"/><text x="${x(v)}" y="${y+26}" text-anchor="middle">${t}</text>`,name=(v,t)=>`<text class="ink" x="${x(v)}" y="14" text-anchor="${side(v)}">${t}</text>`,gap=Math.abs(x(b)-x(a));
+ el.innerHTML=`<svg viewBox="0 0 ${w} 64" width="100%" height="64" role="img" aria-label="You guessed ${a} in step 1 and ${b} now. The recent pace gives ${Math.round(L.fast)}."><line x1="8" x2="${w-8}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-width="2"/>${tick(L.fast,w<500?Math.round(L.fast):Math.round(L.fast)+', recent pace')}${tick(300,'300')}${gap>24?`<path d="M${x(a)+9*d} ${y}H${x(b)-11*d}m${-6*d} -5l${6*d} 5l${-6*d} 5" fill="none" stroke="var(--blue)" stroke-width="2"/>`:''}<circle cx="${x(a)}" cy="${y}" r="7" fill="var(--paper)" stroke="var(--blue)" stroke-width="2.5"/><circle cx="${x(b)}" cy="${y}" r="${a===b?3.5:7}" fill="var(--blue)"/>${a===b?name(a,'then and now'):gap<70?name(Math.min(a,b),a<b?'then, now':'now, then'):name(a,'then')+name(b,'now')}</svg>`}
+/* Work out the slider's other positions while the reader is reading, so dragging is smooth. */
+let warmed=false;function warm(){if(warmed)return;warmed=true;const jobs=[];for(let i=20;i>=0;i--)jobs.push(()=>S.takeover(true,i/20));for(const a of ['steady','runaway'])for(const z of [false,true])for(let m=0;m<=12;m++)jobs.push(()=>S.brakes(a,z,m));const next=()=>{const j=jobs.shift();if(j){j();setTimeout(next,15)}};setTimeout(next,300)}
+function draw(){if(at>2)warm();[one,two,three,four,five,six][at-1]()}
+$('#bill').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bill=b.dataset.v;draw()}});$('#grows').addEventListener('click',e=>{const b=e.target.closest('button');if(b){grows=!!b.dataset.v;tough=1;draw()}});$('#tough').addEventListener('input',e=>{tough=+e.target.value;grows=true;draw()});
+$('#ahead').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ahead=b.dataset.v;draw();lagNote.again?.()}});$('#freeze').addEventListener('change',e=>{freeze=e.target.checked;draw()});$('#wait').addEventListener('input',e=>{wait=+e.target.value;draw()});$('#guess2').addEventListener('input',e=>{guess2=+e.target.value;draw()});
+$('#guess').addEventListener('input',e=>{guess=+e.target.value;draw()});$('#many').addEventListener('click',()=>{many=!many;const still=document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;sweep=many&&!still?0:1;one();if(!many)return;
+ if($('#c1').getBoundingClientRect().top<0)$('#c1').closest('figure').scrollIntoView({behavior:still?'auto':'smooth'});if(still)return;
+ let t0;const step=n=>{t0??=n;const k=Math.min(1,(n-t0)/1400);sweep=1-(1-k)**2;const r=$('#sweep rect');if(!r||!many)return;r.setAttribute('width',(sweep*(layer.w-10-(40+M.TN/END*(layer.w-50)))).toFixed(1));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+$('#reveal').addEventListener('click',()=>{shown=true;draw();$('#revealed').focus({preventScroll:true})});
+$('#help').addEventListener('input',e=>{help=+e.target.value;draw();pair.say?.()});$('#hard').addEventListener('input',e=>{hard=+e.target.value;draw();pair.say?.()});$('#world').addEventListener('input',e=>{v=+e.target.value;slid=true;draw()});
+/* Name a dot: point at it, tap it, or focus the chart and use the arrow keys. The nearest dot within reach answers. */
+const near=(svg,e)=>{const b=svg.getBoundingClientRect(),k=svg.viewBox.baseVal.width/b.width,X=(e.clientX-b.left)*k,Y=(e.clientY-b.top)*k;let best=-1,d=e.pointerType==='mouse'?16:26;svg.querySelectorAll('.dot').forEach((c,i)=>{const q=Math.hypot(c.cx.baseVal.value-X,c.cy.baseVal.value-Y);if(q<d){d=q;best=i}});return best};
+let named=null;function unname(){document.querySelectorAll('.tag').forEach(t=>t.remove());named=null}
+function nameDot(svg,i){if(named&&named.svg===svg&&named.i===i&&svg.querySelector('.tag'))return;unname();const c=svg.querySelectorAll('.dot')[i];if(!c)return;const d=PACE_DATA[i],inside=/^Model /.test(d.name),rows=[d.name,`${W.when(new Date(d.date))}, score ${Math.round(d.score)}`,...(inside?['an internal model']:[])],x=c.cx.baseVal.value,y=c.cy.baseVal.value,g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ g.setAttribute('class','tag');svg.append(g);g.innerHTML=`<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="var(--ink)" stroke-width="2"/><path fill="var(--paper)" stroke="var(--muted)"/>`+rows.map((q,k)=>`<text class="ink" ${k?'':'style="font-weight:600"'}>${q}</text>`).join('');
+ const t=[...g.querySelectorAll('text')],w=Math.max(...t.map(q=>q.getComputedTextLength()))+20,h=rows.length*20+12,W0=svg.viewBox.baseVal.width,X=Math.min(Math.max(42,x-w/2),W0-w-4),Y=Math.max(2,y-h-18);g.querySelector('path').setAttribute('d',`M${X} ${Y}h${w}v${h}h${-w}z`);t.forEach((q,k)=>{q.setAttribute('x',X+10);q.setAttribute('y',Y+21+k*20)});named={svg,i};$('#dot-said').textContent=rows.join(', ')}
+for(const id of ['#c1','#c3','#c4','#c5']){const el=$(id),svg=()=>el.querySelector('svg');el.tabIndex=0;el.setAttribute('role','group');el.setAttribute('aria-label','Chart. Use the left and right arrow keys to name each dot.');
+ const at=e=>{const i=near(svg(),e);i<0?unname():nameDot(svg(),i)};el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')at(e)});el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')unname()});el.addEventListener('click',at);el.addEventListener('blur',unname);
+ el.addEventListener('keydown',e=>{const s={ArrowRight:1,ArrowLeft:-1}[e.key],n=PACE_DATA.length;if(s){e.preventDefault();nameDot(svg(),named?(named.i+s+n)%n:s>0?0:n-1)}else if(e.key==='Escape')unname()})}
+document.addEventListener('click',e=>{if(named&&!e.target.closest('.chart'))unname()});
+const {part,mix}=NOTES;
+/* Note 1: one dot under the words for each point. They slide out to make the scale. */
+function points(n){const jobs=S.ladder(n),top=jobs.at(-1).times;NOTES.add($('#n'+n),{height:150,
+ words:`<p>${n===15?'What would 15 more points mean, starting from today? ':''}The bars show the longest software job that AI gets right half the time, measured by how long it would take a person. In the past, every 5 points has roughly doubled it.</p>`,
+ draw(t,home,w){const phone=w<400,x=p=>34+p/n*(w-74),base=122;let s='';
+  jobs.forEach((j,k)=>{const g=part(t,.45+.12*k,.75+.12*k-(k>2?.1:0)),h=j.times/top*84*g;s+=`<rect x="${x(j.at)-13}" y="${base-9-h}" width="26" height="${h}" fill="${k?'var(--blue)':'var(--ink)'}"/><g opacity="${g}"><text class="ink" x="${x(j.at)}" y="${base-16-h}" text-anchor="middle">${j.label}</text><text x="${x(j.at)}" y="${base+22}" text-anchor="middle">${k?'+'+j.at+(phone?'':' points'):'today'}</text></g>`});
+  for(let i=0;i<n;i++){const k=part(t,.25*(n-1-i)/n,.25*(n-1-i)/n+.5);s+=`<circle cx="${mix(home.x+(i+.5)*home.w/n,x(i+1),k)}" cy="${mix(home.y-3,base,k)}" r="${mix(1.3,3.2,k)}" fill="var(--blue)"/>`}
+  return s}});}
+points(15);points(10);
+/* Note 2: two lines under the words, one solid and one dashed. They lift off to become the two things assumed to rise together. */
+const pair=NOTES.add($('#pair'),{height:124,
+ words:`<p class="said" aria-live="polite"></p><label for="less">What if each new point helps less than the last?</label><input type="range" id="less" min="0" max="0.1" step="0.01"><p class="ends"><span>helps as much</span><span>helps much less</span></p><p class="fine">This what-if is ours. The paper does not run it. It puts a limit on how much AI can ever help, so even a snowball runs out in the end.</p>`,
+ draw(t,home,w){const k=part(t,0,.7),g=part(t,.6,1),x0=mix(home.x,6,k),x1=mix(home.x+home.w,w-142,k),a=mix(home.y-4,88,k),b=mix(home.y-.5,94,k),ya=mix(home.y-4,18,k);let d='';for(let q=0;q<=30;q++){const u=q/30;d+=(q?'L':'M')+mix(x0,x1,u).toFixed(1)+' '+mix(b,mix(94,94-70*S.useful(40*u,bend)/40,u?1:0),k).toFixed(1)}const yb=94-70*S.useful(40,bend)/40;
+  return `<path d="M${x0} ${a}L${x1} ${ya}" stroke="var(--blue)" stroke-width="${mix(1.5,3,k)}"/><path d="${d}" fill="none" stroke="var(--blue)" stroke-width="${mix(1.5,3,k)}" stroke-dasharray="${mix(5,8,k)} ${mix(4,6,k)}"/><g opacity="${g}"><text class="ink" x="${w-134}" y="${ya-1}">test scores</text><text class="ink" x="${w-134}" y="${yb+14}">help with research</text><text x="6" y="117">as AI improves →</text></g>`},
+ ready(card,n){const i=card.querySelector('input'),say=()=>{card.querySelector('.said').textContent=S.linked(help,hard,bend);i.setAttribute('aria-valuetext',bend?`each 10 points make the next one help ${Math.round((1-Math.exp(-10*bend))*100)}% less`:'helps as much')};n.say=say;i.value=0;say();i.oninput=()=>{bend=+i.value;say();n.paint();two()}},
+ closed(){bend=0;if(at===2)two()}});
+/* Note 3: the line under the words is bent, like the one on step 1. It moves onto the dots, and a smooth curve joins it. */
+NOTES.add($('#bend'),{height:138,
+ words:`<p>Did AI speed up suddenly in October 2025, or bit by bit? A sudden bend fits the dots slightly better. A steady curve fits nearly as well.</p><p>This step asks what follows if it was bit by bit.</p>`,
+ draw(t,home,w){const k=part(t,0,.65),g=part(t,.5,1),X=u=>8+(u-M.T0)/(M.TN-M.T0)*(w-20),Y=v=>128-(v-118)/72*118,f=(L.bend-M.T0)/(M.TN-M.T0),P=[[M.T0,0,2],[L.bend,f,2],[M.TN,1,6.5]].map(([u,q,up])=>`${mix(home.x+q*home.w,X(u),k)} ${mix(home.y-up,Y(L.fastAt(u)),k)}`),c=S.world(.5).run.fitted;let d='';for(let i=0;i<=60;i++){const u=M.T0+(M.TN-M.T0)*i/60*g;d+=(i?'L':'M')+X(u).toFixed(1)+' '+Y(c(u)).toFixed(1)}
+  return `<g opacity="${g}">${PACE_DATA.map((q,i)=>`<circle cx="${X(M.T[i])}" cy="${Y(q.score)}" r="3.5" fill="var(--muted)"/>`).join('')}<path d="${d}" fill="none" stroke="var(--brick)" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M8 14h26" stroke="var(--blue)" stroke-width="3"/><text class="ink" x="42" y="19">a sudden bend</text><path d="M8 38h26" stroke="var(--brick)" stroke-width="2.5" stroke-dasharray="7 5"/><text class="ink" x="42" y="43">a steady curve</text></g><path d="M${P.join('L')}" fill="none" stroke="var(--blue)" stroke-width="${mix(1.5,3,k)}"/>`}});
+/* Note 4: the underline is three-quarters solid. It becomes one year's bar, and the other years join it. */
+NOTES.add($('#part'),{height:150,
+ words:`<p>Nobody can measure AI’s part directly. So the authors use a stand-in: the share of research money that goes on chips. That is the filled part of each bar. The rest goes on people. Their main case starts at 75%, in April 2026. We worked out the other years from their equations, for the runaway on this page.</p><p>Labs use these chips in two ways. Some run the AI that helps with the research. Others test new ideas, for example by training a small trial model. So 75% of the money does not mean 75% of the work. And if labs bought more chips only for tests, this figure would rise even though AI was doing no more of the work.</p>`,
+ draw(t,home,w){const k=part(t,0,.6),run=S.takeover(true,1).run,rows=[['mid-2025',1.5],['Apr 2026',LG.BASE],['mid-2027',3.5],['Jan 2028',4]],x0=76,W1=w-x0-52;let s='';
+  rows.forEach(([y,u],i)=>{const me=i===1,v=run.share(u),g=me?1:part(t,.5+.08*i,.75+.08*i),X=me?mix(home.x,x0,k):x0,Wd=me?mix(home.w,W1,k):W1*g,Y=me?mix(home.y-4,10+i*36,k):10+i*36,Hh=me?mix(3,20,k):20;
+   s+=`<rect x="${X}" y="${Y}" width="${Wd*v}" height="${Hh}" fill="var(--blue)"/><rect x="${X+Wd*v}" y="${Y}" width="${Wd*(1-v)}" height="${Hh}" fill="var(--blue-t)"/><g opacity="${part(t,.6,1)}"><text x="${x0-8}" y="${Y+15}" text-anchor="end">${y}</text><text class="ink" x="${x0+W1+8}" y="${Y+15}">${Math.round(v*100)}%</text></g>`});return s}});
+/* Note 5: nine days of easy work and one of hard. Speed up the easy part and the hard part is what is left. */
+NOTES.add($('#holdup'),{height:150,
+ words:`<p>Say a job takes ten days: nine easy, one hard. AI gets faster at the easy part only. However fast it gets, the job never takes less than the one hard day. These numbers are ours, to show the idea.</p>`,
+ draw(t,home,w){const k=part(t,0,.6),x0=w<400?84:118,W1=w-x0-64,rows=[['today',9,'10 days'],['3 times faster',3,'4 days'],['10 times',.9,'2 days'],['100 times',.09,'1 day']];let s='';
+  rows.forEach(([l,e,d],i)=>{const g=i?part(t,.4+.12*i,.64+.12*i):1,X=i?x0:mix(home.x,x0,k),u=i?W1/10:mix(home.w/10,W1/10,k),Y=i?10+i*36:mix(home.y-4,10,k),Hh=i?20:mix(3,20,k);
+   s+=`<g opacity="${i?g:1}"><rect x="${X}" y="${Y}" width="${e*u}" height="${Hh}" fill="var(--blue)"/><rect x="${X+e*u}" y="${Y}" width="${u}" height="${Hh}" fill="var(--brick)"/><g opacity="${part(t,.6,1)}"><text x="${x0-8}" y="${Y+15}" text-anchor="end">${w<400?l.replace(' faster',''):l}</text><text class="ink" x="${x0+(e+1)*W1/10+8}" y="${Y+15}">${d}</text></g></g>`});return s}});
+/* Note 6: two lines, one starting late. Above: the newest model. Below: the one doing the research. */
+const lagNote={};lagNote.again=(n=>()=>n.t&&n.paint())(NOTES.add($('#lag'),{height:150,
+ words:`<p>The lab builds a new model but goes on using an older one for its research. So every month’s work is a little slower, and the lost time adds up. That is why a three-month wait holds AI up by more than three.</p><p>Each extra month of waiting buys a little less. Slower progress leaves the old model less far behind. The drawing shows a six-month wait.</p>`,
+ draw(t,home,w){const k=part(t,0,.6),g=part(t,.5,1),run=S.brakes(ahead,false,6).run,a=3,e=w<400?4.1:4.4,X=u=>8+(u-a)/(e-a)*(w-150),lo=run.index(a),hi=run.index(e),Y=v=>134-(v-lo)/(hi-lo)*116,used=u=>run.index(Math.max(a,u-.5));
+  const curve=(fn,hx0,hy)=>{let d='';for(let i=0;i<=40;i++){const q=i/40,u=a+q*(e-a);d+=(i?'L':'M')+mix(hx0+q*(home.x+home.w-hx0),X(u),k).toFixed(1)+' '+mix(hy,Y(fn(u)),k).toFixed(1)}return d};
+  let gap='';for(const u of [3.5,e-.02])gap+=`<line x1="${X(u)}" x2="${X(u)}" y1="${Y(run.index(u))+3}" y2="${Y(used(u))-3}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 3"/>`;
+  return `<g opacity="${g}">${gap}<text class="ink" x="${w-134}" y="${Y(hi)+5}">newest model</text><text class="ink" x="${w-134}" y="${Y(used(e))+5}">model in use</text></g><path d="${curve(u=>run.index(u),home.x,home.y-4)}" fill="none" stroke="var(--blue)" stroke-width="${mix(1.5,3,k)}"/><path d="${curve(used,home.x+home.w*.35,home.y-.5)}" fill="none" stroke="var(--brick)" stroke-width="${mix(1.5,3,k)}"/>`}}));
+$('#first').textContent=W.when(S.world(1).run.hits300);$('#last').textContent=W.when(S.world(0).run.hits300);
+/* Questions in a row, in steps 5 and 6. One opens at a time, below the row. A click elsewhere or Escape closes it; using the brakes does not. */
+const rows=document.querySelectorAll('.folders');let folder=null;function unfold(b){if(folder){folder.setAttribute('aria-expanded','false');$('#'+folder.getAttribute('aria-controls')).hidden=true}folder=b;if(b){b.setAttribute('aria-expanded','true');$('#'+b.getAttribute('aria-controls')).hidden=false;fan5()}}
+function fan5(){if(folder&&folder.id==='q2')fan('#fan-5',[...FUTURES.same,...FUTURES.grows],200)}
+rows.forEach(q=>q.addEventListener('click',e=>{const b=e.target.closest('button');if(b){const y=b.getBoundingClientRect().top;unfold(b===folder?null:b);scrollBy({top:b.getBoundingClientRect().top-y,behavior:'instant'})}}));
+document.addEventListener('click',e=>{if(folder&&!folder.parentNode.contains(e.target)&&!e.target.closest('input,label,.chart,.layers')&&!String(getSelection()))unfold(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&folder&&!document.querySelector('.mark[aria-expanded=true]')){const b=folder;unfold(null);b.focus({preventScroll:true})}});
+$('#theme')?.addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('lfe-theme',r.dataset.theme)}catch(e){}});
+let last=0;addEventListener('resize',()=>{if(innerWidth!==last){last=innerWidth;draw();fan5()}});go(+location.hash.slice(1)||1);
+})();
+</script></body></html>
